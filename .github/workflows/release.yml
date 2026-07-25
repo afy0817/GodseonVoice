@@ -1,0 +1,144 @@
+﻿name: release
+
+# 태그를 밀면 빌드해서 GitHub Release 에 zip 을 올린다.
+#   git tag v1.0.0 && git push origin v1.0.0
+# Actions 탭에서 "Run workflow" 로 수동 실행도 된다(그때는 릴리스를 만들지 않고 아티팩트만 남긴다).
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write        # 릴리스 생성 · 자산 업로드에 필요
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - name: 소스 체크아웃
+        uses: actions/checkout@v4
+
+      - name: .NET 8 SDK 설치
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: 버전 결정
+        id: ver
+        shell: pwsh
+        run: |
+          # 태그(v1.2.3) 면 그 값을, 수동 실행이면 0.0.0-dev+<커밋> 을 쓴다.
+          if ($env:GITHUB_REF -like 'refs/tags/v*') {
+            $v = $env:GITHUB_REF -replace '^refs/tags/v',''
+            $tagged = 'true'
+          } else {
+            $v = '0.0.0'
+            $tagged = 'false'
+          }
+          "version=$v"   | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "tagged=$tagged" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "결정된 버전: $v (tagged=$tagged)"
+
+      - name: 의존성 복원
+        run: dotnet restore GodseonVoice.sln
+
+      - name: 빌드 (Release)
+        run: >
+          dotnet build GodseonVoice.sln -c Release --no-restore
+          -p:Version=${{ steps.ver.outputs.version }}
+
+      # 런타임을 포함한 단독 실행 파일 하나만 배포한다.
+      # 사용자가 .NET 런타임을 따로 설치할 필요가 없다.
+      - name: 퍼블리시 (단독 실행 · 런타임 포함)
+        run: >
+          dotnet publish src/GodseonVoice/GodseonVoice.csproj
+          -c Release -r win-x64 --self-contained true
+          -p:Version=${{ steps.ver.outputs.version }}
+          -p:PublishSingleFile=true
+          -p:IncludeNativeLibrariesForSelfExtract=true
+          -p:EnableCompressionInSingleFile=true
+          -o publish/self-contained
+
+      # 사용자는 실행 파일 하나만 받으면 된다. 그래서 zip 으로 묶지 않고 exe 를 그대로 올린다.
+      # 라이선스 원문(MIT · Apache-2.0 · OFL · WOL · PolyForm)은 실행 파일 안에 임베드되어 있고
+      # 앱의 설정 › 정보 › 「서드파티 고지」에서 전문을 볼 수 있다 — csproj 의 EmbeddedResource 참고.
+      # OFL 1.1 §2 는 바이너리 안에 두는 것을 명시적으로 허용한다(사용자가 쉽게 볼 수 있을 것).
+      - name: 배포물 정리
+        id: pack
+        shell: pwsh
+        run: |
+          $dir = 'publish/self-contained'
+          New-Item -ItemType Directory -Force artifacts | Out-Null
+
+          # 디버그 심볼은 배포하지 않는다(사용자에게 쓸모없다).
+          Get-ChildItem $dir -Filter *.pdb -File | Remove-Item -Force
+
+          $left = Get-ChildItem $dir -Recurse -File
+          if ($left.Count -ne 1 -or $left[0].Name -ne 'GodseonVoice.exe') {
+            $left | ForEach-Object { "  $($_.Name)" }
+            throw "단독 실행 파일 하나만 나와야 하는데 $($left.Count) 개가 나왔다."
+          }
+
+          Copy-Item "$dir/GodseonVoice.exe" 'artifacts/GodseonVoice.exe' -Force
+
+          $hash = (Get-FileHash 'artifacts/GodseonVoice.exe' -Algorithm SHA256).Hash
+          $mb = [math]::Round((Get-Item 'artifacts/GodseonVoice.exe').Length / 1MB, 1)
+          "sha256=$hash" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "size=$mb"     | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "GodseonVoice.exe  $mb MB  SHA256 $hash"
+
+      - name: 아티팩트 업로드 (수동 실행 · 태그 없는 빌드)
+        if: steps.ver.outputs.tagged != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: GodseonVoice-dev
+          path: artifacts/*
+          retention-days: 14
+
+      - name: GitHub Release 생성 및 업로드
+        if: steps.ver.outputs.tagged == 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Godseon Voice ${{ steps.ver.outputs.version }}
+          draft: false
+          prerelease: ${{ contains(steps.ver.outputs.version, '-') }}
+          files: artifacts/GodseonVoice.exe
+          body: |
+            ## 설치
+
+            ### 1. VB-CABLE 먼저 설치 (필수)
+
+            이 앱은 최종 소리를 **VB-CABLE** 이라는 가상 오디오 장치로 보냅니다.
+            VB-Audio Software 의 별도 프로그램이라 여기에 포함되어 있지 않습니다.
+
+            <https://vb-audio.com/Cable/> 에서 받아 `VBCABLE_Setup_x64.exe` 를
+            **관리자 권한으로** 실행한 뒤 **PC를 재시작**하세요.
+
+            ### 2. GodseonVoice.exe 받아서 실행
+
+            아래 `GodseonVoice.exe` 하나만 받으면 됩니다.
+            **압축을 풀 것도, 설치할 것도, .NET 을 따로 받을 것도 없습니다** —
+            더블클릭하면 바로 실행됩니다. 지우려면 이 파일과
+            `%APPDATA%\GodseonVoice` 폴더만 지우면 됩니다.
+
+            요구 사항: Windows 10 2004(빌드 19041) 이상 · x64
+
+            <details>
+            <summary>파일 무결성 확인 (선택)</summary>
+
+            ```
+            SHA256  ${{ steps.pack.outputs.sha256 }}
+            ```
+
+            PowerShell 에서 `Get-FileHash .\GodseonVoice.exe -Algorithm SHA256` 로 대조하세요.
+            </details>
+
+            ---
+
+            비상업적 목적이라면 자유롭게 쓸 수 있습니다(PolyForm Noncommercial 1.0.0).
+            라이선스 전문과 서드파티 고지는 **앱 안 설정 › 정보** 에서 볼 수 있고,
+            저장소의 [LICENSE](../../blob/main/LICENSE) ·
+            [THIRD-PARTY-NOTICES.md](../../blob/main/THIRD-PARTY-NOTICES.md) 에도 있습니다.
+
+            버그 신고 · 수정 요청은 Discord `godseon` 으로 연락해 주세요.

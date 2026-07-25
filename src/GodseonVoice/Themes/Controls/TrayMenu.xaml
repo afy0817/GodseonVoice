@@ -1,0 +1,95 @@
+﻿<!--
+  트레이 아이콘 우클릭 메뉴.
+  디자인 스펙의 「트레이 아이콘 메뉴」 카드 규격을 그대로 따른다:
+  폭 260 · radius 12 · 배경 surface-high · 위아래 padding 8 · 행 높이 40 · 좌우 16
+  · 아이콘 18 + 간격 12 + 라벨 13 · 서브메뉴는 chevron_right · 「종료」는 error 색.
+-->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:c="clr-namespace:GodseonVoice.Controls">
+
+    <!-- 메뉴 카드(본 메뉴 · 서브메뉴 공용) -->
+    <ControlTemplate x:Key="TrayMenuCard" TargetType="ContentControl">
+        <Border CornerRadius="12" Padding="0,8" Margin="0,0,14,14"
+                Background="{DynamicResource MdSurfaceHighBrush}">
+            <Border.Effect>
+                <DropShadowEffect BlurRadius="24" ShadowDepth="8" Direction="270"
+                                  Opacity="0.35" Color="Black" />
+            </Border.Effect>
+            <ContentPresenter />
+        </Border>
+    </ControlTemplate>
+
+    <Style x:Key="TrayMenuItem" TargetType="MenuItem">
+        <Setter Property="Height" Value="40" />
+        <Setter Property="Padding" Value="16,0" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="FontFamily" Value="{DynamicResource AppFont}" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="Foreground" Value="{DynamicResource MdOnSurfaceBrush}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="MenuItem">
+                    <Grid>
+                        <Border x:Name="Bd" Background="Transparent"
+                                Padding="{TemplateBinding Padding}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <ContentPresenter ContentSource="Icon" VerticalAlignment="Center" />
+                                <ContentPresenter Grid.Column="1" ContentSource="Header"
+                                                  Margin="12,0,0,0" VerticalAlignment="Center"
+                                                  RecognizesAccessKey="True" />
+                                <c:Icon x:Name="Arrow" Grid.Column="2" Glyph="chevron_right" FontSize="18"
+                                        Visibility="Collapsed" />
+                            </Grid>
+                        </Border>
+
+                        <Popup x:Name="PART_Popup" AllowsTransparency="True" Focusable="False"
+                               Placement="Right" HorizontalOffset="-6"
+                               IsOpen="{TemplateBinding IsSubmenuOpen}"
+                               PopupAnimation="Fade">
+                            <ContentControl Template="{StaticResource TrayMenuCard}" MinWidth="220">
+                                <StackPanel IsItemsHost="True" />
+                            </ContentControl>
+                        </Popup>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="HasItems" Value="True">
+                            <Setter TargetName="Arrow" Property="Visibility" Value="Visible" />
+                        </Trigger>
+                        <Trigger Property="IsHighlighted" Value="True">
+                            <Setter TargetName="Bd" Property="Background"
+                                    Value="{DynamicResource MdSurfaceMaxBrush}" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.38" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="TrayContextMenu" TargetType="ContextMenu">
+        <Setter Property="Width" Value="260" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="HasDropShadow" Value="False" />
+        <Setter Property="SnapsToDevicePixels" Value="True" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ContextMenu">
+                    <ContentControl Template="{StaticResource TrayMenuCard}">
+                        <StackPanel IsItemsHost="True" />
+                    </ContentControl>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+</ResourceDictionary>

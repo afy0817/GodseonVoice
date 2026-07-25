@@ -1,0 +1,85 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <!-- 트레이 아이콘(System.Windows.Forms.NotifyIcon)과 아이콘 추출을 위해 함께 켠다. -->
+    <UseWindowsForms>true</UseWindowsForms>
+    <LangVersion>12</LangVersion>
+    <AssemblyName>GodseonVoice</AssemblyName>
+    <RootNamespace>GodseonVoice</RootNamespace>
+    <Platforms>x64</Platforms>
+    <PlatformTarget>x64</PlatformTarget>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <Version>1.0.0</Version>
+    <!-- WFAC010: WinForms 는 매니페스트 DPI 설정을 옮기라고 권하지만, 이 앱의 UI 는 전부 WPF 라서
+         app.manifest 의 permonitorv2 설정이 맞다(WinForms 는 트레이 아이콘 용도로만 켜져 있다). -->
+    <NoWarn>$(NoWarn);WFAC010</NoWarn>
+    <Product>Godseon Voice</Product>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- WinForms SDK 가 넣는 전역 using 을 뺀다. WPF 타입과 이름이 충돌(Application/Color/Brush/Size…)하기 때문에
+         트레이 코드에서만 정규화된 이름으로 쓴다. -->
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <!-- NAudio 메타패키지 대신 실제 쓰는 두 개만 참조한다.
+         Core = ISampleProvider · WaveFormat · BufferedWaveProvider · 리샘플러,
+         Wasapi = WasapiCapture / WasapiOut / MMDeviceEnumerator.
+         메타패키지를 쓰면 안 쓰는 Asio(Steinberg SDK) · Midi · WinForms · WinMM 까지 배포물에 들어간다. -->
+    <PackageReference Include="NAudio.Core" Version="2.3.0" />
+    <PackageReference Include="NAudio.Wasapi" Version="2.3.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- 임베드 폰트: Pretendard(본문) + Material Symbols Outlined(아이콘) -->
+    <Resource Include="Assets\Fonts\Pretendard-Regular.ttf" />
+    <Resource Include="Assets\Fonts\Pretendard-Medium.ttf" />
+    <Resource Include="Assets\Fonts\Pretendard-SemiBold.ttf" />
+    <Resource Include="Assets\Fonts\MaterialSymbolsOutlined.ttf" />
+    <Resource Include="Assets\app.ico" />
+    <Resource Include="Assets\app-muted.ico" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- UI 문구(다국어). 언어를 추가하려면 <culture>.json 을 만들고 여기 한 줄 추가하면 된다. -->
+    <EmbeddedResource Include="Assets\Strings\ko.json" LogicalName="GodseonVoice.Strings.ko.json" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- 이펙트 카드·파라미터 정의와 툴팁 문구의 단일 소스. 빌드에 반드시 필요하다. -->
+    <EmbeddedResource Include="Assets\Spec\effect-params.json" LogicalName="GodseonVoice.effect-params.json" />
+    <EmbeddedResource Include="Assets\Spec\tooltips.json" LogicalName="GodseonVoice.tooltips.json" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- 라이선스 · 서드파티 고지. 앱의 「정보」 화면이 이 원본 파일을 그대로 읽어 보여 준다. -->
+    <EmbeddedResource Include="..\..\LICENSE" LogicalName="GodseonVoice.LICENSE.txt" />
+    <EmbeddedResource Include="..\..\THIRD-PARTY-NOTICES.md" LogicalName="GodseonVoice.THIRD-PARTY-NOTICES.md" />
+
+    <!-- 서드파티 라이선스 「전문」. 실행 파일 하나만 배포하므로 원문이 반드시 안에 들어 있어야 한다.
+         · Apache-2.0 §4(a) — 수령인에게 라이선스 사본을 제공할 것
+         · MIT           — 모든 복제본에 허가 문구를 포함할 것
+         · SIL OFL 1.1 §2 — 저작권 표시와 라이선스를 포함하되, 바이너리 안에 두는 경우
+                            「사용자가 쉽게 볼 수 있어야」 한다 → 정보 › 서드파티 고지에서 볼 수 있다
+         파일을 licenses/ 에 추가하면 자동으로 함께 임베드된다. -->
+    <EmbeddedResource Include="..\..\licenses\*.txt" LogicalName="GodseonVoice.licenses.%(Filename).txt" />
+  </ItemGroup>
+
+  <!-- VB-CABLE 은 VB-Audio Software 의 별도 프로그램이라 함께 배포하지 않는다.
+       VB-Audio 는 조건부 번들을 허용하지만(도네이션웨어 고지 의무), 대신 설치하면
+       사용 조건 화면을 건너뛰게 되므로 공식 다운로드 페이지만 열어 준다
+       (Services/VbCableService.cs). -->
+
+</Project>

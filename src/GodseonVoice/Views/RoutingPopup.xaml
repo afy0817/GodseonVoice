@@ -1,0 +1,178 @@
+<UserControl x:Class="GodseonVoice.Views.RoutingPopup"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:GodseonVoice.Controls">
+
+    <!-- 오디오 라우팅 팝업 (폭 410 · radius 12) -->
+    <Border Width="410" MaxHeight="620" CornerRadius="12" BorderThickness="1"
+            Background="{DynamicResource MdSurfaceBrush}"
+            BorderBrush="{DynamicResource MdDividerBrush}">
+        <Border.Effect>
+            <DropShadowEffect BlurRadius="32" ShadowDepth="12" Direction="270" Opacity="0.4" Color="Black" />
+        </Border.Effect>
+
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="20,20,20,0">
+                <StackPanel>
+                    <!-- 헤더 -->
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <c:Icon Glyph="call_split" FontSize="20" Foreground="{DynamicResource MdAccentBrush}" />
+                        <TextBlock Grid.Column="1" Text="{DynamicResource Str.Routing.Title}" Margin="10,0,0,0"
+                                   Style="{StaticResource CardTitleText}" />
+                    </Grid>
+
+                    <!-- 마이크 입력 장치 -->
+                    <StackPanel Margin="0,18,0,0">
+                        <TextBlock Text="{DynamicResource Str.Routing.MicDevice}" Style="{StaticResource CaptionSmallText}"
+                                   Foreground="{DynamicResource MdOnVariantBrush}" />
+                        <ComboBox Style="{StaticResource M3ComboBoxTall}" Margin="0,6,0,0"
+                                  ItemsSource="{Binding MicDevices}"
+                                  SelectedItem="{Binding SelectedMicDevice, Mode=TwoWay}"
+                                  DisplayMemberPath="Name" />
+                    </StackPanel>
+
+                    <Border Style="{StaticResource Divider}" Margin="0,18,0,0" />
+
+                    <!-- 소스 목록 -->
+                    <Grid Margin="0,18,0,6">
+                        <TextBlock Text="{DynamicResource Str.Routing.Sources}" HorizontalAlignment="Left"
+                                   Style="{StaticResource CaptionSmallText}"
+                                   Foreground="{DynamicResource MdOnVariantBrush}" />
+                        <TextBlock Text="{DynamicResource Str.Routing.DetectingApps}" HorizontalAlignment="Right"
+                                   Style="{StaticResource CaptionSmallText}" />
+                    </Grid>
+
+                    <!-- 개별 앱 캡처가 안 되는 PC 라 시스템 전체 소리로 대체했을 때만 보인다 -->
+                    <Border Margin="0,0,0,10" CornerRadius="10" Padding="12,10"
+                            Background="{DynamicResource MdErrorContBrush}"
+                            Visibility="{Binding DataContext.FallbackNotice,
+                                RelativeSource={RelativeSource AncestorType=Window},
+                                Converter={StaticResource StringToVis}}">
+                        <StackPanel Orientation="Horizontal">
+                            <c:Icon Glyph="info" FontSize="16" VerticalAlignment="Top" Margin="0,1,8,0"
+                                    Foreground="{DynamicResource MdErrorBrush}" />
+                            <TextBlock Style="{StaticResource CaptionSmallText}" TextWrapping="Wrap" MaxWidth="304"
+                                       Foreground="{DynamicResource MdErrorBrush}"
+                                       Text="{Binding DataContext.FallbackNotice,
+                                           RelativeSource={RelativeSource AncestorType=Window}}" />
+                        </StackPanel>
+                    </Border>
+
+                    <ItemsControl ItemsSource="{Binding Sources}" Focusable="False">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Margin="0,0,0,8" CornerRadius="12" Padding="12" BorderThickness="1">
+                                    <Border.Style>
+                                        <Style TargetType="Border">
+                                            <Setter Property="Background" Value="Transparent" />
+                                            <Setter Property="BorderBrush" Value="{DynamicResource MdDividerBrush}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsChecked}" Value="True">
+                                                    <Setter Property="Background"
+                                                            Value="{DynamicResource MdSurfaceHighBrush}" />
+                                                    <Setter Property="BorderBrush"
+                                                            Value="{DynamicResource MdSurfaceHighBrush}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Border.Style>
+
+                                    <StackPanel>
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+
+                                            <CheckBox Style="{StaticResource M3CheckBoxBare}"
+                                                      IsChecked="{Binding IsChecked, Mode=TwoWay}" />
+
+                                            <Grid Grid.Column="1" Margin="10,0,0,0" Width="20" Height="20">
+                                                <Image Source="{Binding Icon}" Width="20" Height="20"
+                                                       Visibility="{Binding HasIconImage,
+                                                           Converter={StaticResource BoolToVis}}" />
+                                                <c:Icon Glyph="{Binding Glyph}" FontSize="20"
+                                                        Visibility="{Binding HasIconImage,
+                                                            Converter={StaticResource BoolToVis},
+                                                            ConverterParameter=invert}">
+                                                    <c:Icon.Style>
+                                                        <Style TargetType="c:Icon"
+                                                               BasedOn="{StaticResource {x:Type c:Icon}}">
+                                                            <Setter Property="Foreground"
+                                                                    Value="{DynamicResource MdOnVariantBrush}" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding IsMic}" Value="True">
+                                                                    <Setter Property="Foreground"
+                                                                        Value="{DynamicResource MdTertiaryBrush}" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </c:Icon.Style>
+                                                </c:Icon>
+                                            </Grid>
+
+                                            <StackPanel Grid.Column="2" Margin="10,0,8,0">
+                                                <TextBlock Text="{Binding DisplayName}" FontSize="13"
+                                                           FontWeight="Medium"
+                                                           TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Text="{Binding Meta}"
+                                                           Style="{StaticResource CaptionSmallText}" />
+                                            </StackPanel>
+
+                                            <Button Grid.Column="3"
+                                                    Command="{Binding DataContext.ToggleMuteCommand,
+                                                        RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                    CommandParameter="{Binding}">
+                                                <c:Icon Glyph="{Binding MuteGlyph}" FontSize="18" />
+                                                <Button.Style>
+                                                    <Style TargetType="Button"
+                                                           BasedOn="{StaticResource SmallIconButton}">
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding IsMuted}" Value="True">
+                                                                <Setter Property="Foreground"
+                                                                    Value="{DynamicResource MdErrorBrush}" />
+                                                                <Setter Property="Background"
+                                                                    Value="{DynamicResource MdErrorContBrush}" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Button.Style>
+                                            </Button>
+                                        </Grid>
+
+                                        <Grid Margin="0,8,0,0" Opacity="{Binding FaderOpacity}">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <c:M3Slider Minimum="0" Maximum="100" Step="1"
+                                                        Value="{Binding Volume, Mode=TwoWay}" />
+                                            <TextBlock Grid.Column="1" Text="{Binding VolumeText}"
+                                                       MinWidth="48" Margin="10,0,0,0" TextAlignment="Right"
+                                                       Style="{StaticResource MonoText}" />
+                                        </Grid>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </ScrollViewer>
+
+            <Button Grid.Row="1" Style="{StaticResource FilledButton}" Margin="20"
+                    Command="{Binding CloseCommand}" Content="{DynamicResource Str.Common.Done}" />
+        </Grid>
+    </Border>
+</UserControl>

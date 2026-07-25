@@ -1,0 +1,51 @@
+﻿{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Godseon Voice (Debug)",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "build",
+      "program": "${workspaceFolder}/src/GodseonVoice/bin/Debug/net8.0-windows/GodseonVoice.exe",
+      "args": [],
+      "cwd": "${workspaceFolder}/src/GodseonVoice",
+      "console": "internalConsole",
+      "stopAtEntry": false,
+      "justMyCode": true,
+      "enableStepFiltering": true,
+      "logging": {
+        "moduleLoad": false
+      }
+    },
+    {
+      "name": "Godseon Voice (트레이에서 시작)",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "build",
+      "program": "${workspaceFolder}/src/GodseonVoice/bin/Debug/net8.0-windows/GodseonVoice.exe",
+      "args": ["--minimized"],
+      "cwd": "${workspaceFolder}/src/GodseonVoice",
+      "console": "internalConsole",
+      "stopAtEntry": false,
+      "justMyCode": true
+    },
+    {
+      "name": "Godseon Voice (Release)",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "build-release",
+      "program": "${workspaceFolder}/src/GodseonVoice/bin/Release/net8.0-windows/GodseonVoice.exe",
+      "args": [],
+      "cwd": "${workspaceFolder}/src/GodseonVoice",
+      "console": "internalConsole",
+      "stopAtEntry": false,
+      "justMyCode": true
+    },
+    {
+      "name": "실행 중인 프로세스에 연결",
+      "type": "coreclr",
+      "request": "attach",
+      "processName": "GodseonVoice.exe"
+    }
+  ]
+}

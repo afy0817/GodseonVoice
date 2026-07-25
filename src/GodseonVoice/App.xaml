@@ -1,0 +1,25 @@
+<Application x:Class="GodseonVoice.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             ShutdownMode="OnExplicitShutdown">
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <!-- [0] 색 토큰 — ThemeService 가 Light/Dark 로 교체한다. -->
+                <ResourceDictionary Source="/Themes/Theme.Light.xaml" />
+                <!-- [1] 사용자 강조색 오버라이드 — ThemeService 가 채운다(기본은 비어 있음). -->
+                <ResourceDictionary />
+                <!-- [2] 이후: 테마와 무관한 리소스 -->
+                <ResourceDictionary Source="/Themes/Shared.xaml" />
+                <ResourceDictionary Source="/Themes/Converters.xaml" />
+                <ResourceDictionary Source="/Themes/Controls/Base.xaml" />
+                <ResourceDictionary Source="/Themes/Controls/Buttons.xaml" />
+                <ResourceDictionary Source="/Themes/Controls/Toggles.xaml" />
+                <ResourceDictionary Source="/Themes/Controls/Inputs.xaml" />
+                <ResourceDictionary Source="/Themes/Controls/Slider.xaml" />
+                <ResourceDictionary Source="/Themes/Controls/HelpTip.xaml" />
+                <ResourceDictionary Source="/Themes/Controls/TrayMenu.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>

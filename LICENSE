@@ -1,0 +1,108 @@
+# Godseon Voice
+
+Copyright (c) 2026 godseon · <https://github.com/afy0817/GodseonVoice>
+
+이 소프트웨어는 PolyForm Noncommercial License 1.0.0 조건으로 배포됩니다. 비상업적 목적이라면 누구나 자유롭게 사용 · 복제 · 수정 · 재배포할 수 있습니다. 상업적 이용은 허용하지 않습니다.
+
+## 수정하거나 재배포할 때 (중요)
+
+이 라이선스의 "Notices" 조항은 **원본 출처를 반드시 함께 전달할 것**을 요구합니다. 소스를 고치든 그대로 옮기든, 받는 사람에게 아래 두 가지가 함께 가야 합니다.
+
+1. 이 라이선스 전문(또는 <https://polyformproject.org/licenses/noncommercial/1.0.0> 주소)
+2. 아래 `Required Notice:` 로 시작하는 줄 전체
+
+Required Notice: Godseon Voice — Copyright (c) 2026 godseon (https://github.com/afy0817/GodseonVoice)
+
+문의 · 버그 신고: Discord `godseon`
+
+> 이 라이선스는 "상업적 이용 금지" 조건이 있어 OSI 가 정의하는 오픈소스는 아닙니다. 소스는 공개되지만 오픈소스(open source)라는 표현 대신 "소스 공개(source available)"가 정확한 표현입니다.
+
+## 적용 범위 (중요)
+
+위 비상업 조건은 **이 프로젝트가 직접 작성한 소스코드와 저작물에만** 적용됩니다. 아래 제3자 자산은 각자의 원 라이선스를 그대로 유지하며 비상업 제한을 받지 않습니다.
+
+- `Assets/Fonts/Pretendard-*.ttf` — SIL Open Font License 1.1 (`licenses/Pretendard-OFL-1.1.txt`)
+- `Assets/Fonts/MaterialSymbolsOutlined.ttf` 와 `Infrastructure/MaterialSymbols.cs` 의 코드포인트 표 — Apache License 2.0 (`licenses/MaterialSymbols-Apache-2.0.txt`). 폰트 파일은 이 프로젝트가 쓰는 글리프만 남기도록 **원본을 수정한 것**입니다(조항 4(b) 고지 — `THIRD-PARTY-NOTICES.md` 참고)
+- `Audio/Dsp/PhaseVocoder.cs` 의 STFT 분석 · 합성 부분 — The Wide Open License (`licenses/smbPitchShift-WOL.txt`)
+- `Audio/Dsp/Freeverb.cs` 의 comb · allpass 필터와 튜닝 상수 — 퍼블릭 도메인 (Jezar at Dreampoint)
+- NuGet 패키지(NAudio, CommunityToolkit.Mvvm)와 .NET 런타임 — MIT (`licenses/` 폴더)
+
+이 문구가 필요한 이유: SIL OFL 1.1 은 폰트를 다른 종류의 라이선스로 재배포하는 것을 금지하고(§2 · §5), 위반 시 라이선스가 자동 종료됩니다. 위 목록을 비상업 조건에서 제외하지 않으면 폰트를 비상업 라이선스로 재라이선스한 셈이 되어 OFL 위반이 됩니다.
+
+자세한 고지는 `THIRD-PARTY-NOTICES.md` 와 `licenses/` 폴더를 보세요.
+
+---
+
+# PolyForm Noncommercial License 1.0.0
+
+<https://polyformproject.org/licenses/noncommercial/1.0.0>
+
+## Acceptance
+
+In order to get any license under these terms, you must agree to them as both strict obligations and conditions to all your licenses.
+
+## Copyright License
+
+The licensor grants you a copyright license for the software to do everything you might do with the software that would otherwise infringe the licensor's copyright in it for any permitted purpose.  However, you may only distribute the software according to [Distribution License](#distribution-license) and make changes or new works based on the software according to [Changes and New Works License](#changes-and-new-works-license).
+
+## Distribution License
+
+The licensor grants you an additional copyright license to distribute copies of the software.  Your license to distribute covers distributing the software with changes and new works permitted by [Changes and New Works License](#changes-and-new-works-license).
+
+## Notices
+
+You must ensure that anyone who gets a copy of any part of the software from you also gets a copy of these terms or the URL for them above, as well as copies of any plain-text lines beginning with `Required Notice:` that the licensor provided with the software.  For example:
+
+> Required Notice: Copyright Yoyodyne, Inc. (http://example.com)
+
+## Changes and New Works License
+
+The licensor grants you an additional copyright license to make changes and new works based on the software for any permitted purpose.
+
+## Patent License
+
+The licensor grants you a patent license for the software that covers patent claims the licensor can license, or becomes able to license, that you would infringe by using the software.
+
+## Noncommercial Purposes
+
+Any noncommercial purpose is a permitted purpose.
+
+## Personal Uses
+
+Personal use for research, experiment, and testing for the benefit of public knowledge, personal study, private entertainment, hobby projects, amateur pursuits, or religious observance, without any anticipated commercial application, is use for a permitted purpose.
+
+## Noncommercial Organizations
+
+Use by any charitable organization, educational institution, public research organization, public safety or health organization, environmental protection organization, or government institution is use for a permitted purpose regardless of the source of funding or obligations resulting from the funding.
+
+## Fair Use
+
+You may have "fair use" rights for the software under the law. These terms do not limit them.
+
+## No Other Rights
+
+These terms do not allow you to sublicense or transfer any of your licenses to anyone else, or prevent the licensor from granting licenses to anyone else.  These terms do not imply any other licenses.
+
+## Patent Defense
+
+If you make any written claim that the software infringes or contributes to infringement of any patent, your patent license for the software granted under these terms ends immediately. If your company makes such a claim, your patent license ends immediately for work on behalf of your company.
+
+## Violations
+
+The first time you are notified in writing that you have violated any of these terms, or done anything with the software not covered by your licenses, your licenses can nonetheless continue if you come into full compliance with these terms, and take practical steps to correct past violations, within 32 days of receiving notice.  Otherwise, all your licenses end immediately.
+
+## No Liability
+
+***As far as the law allows, the software comes as is, without any warranty or condition, and the licensor will not be liable to you for any damages arising out of these terms or the use or nature of the software, under any kind of legal claim.***
+
+## Definitions
+
+The **licensor** is the individual or entity offering these terms, and the **software** is the software the licensor makes available under these terms.
+
+**You** refers to the individual or entity agreeing to these terms.
+
+**Your company** is any legal entity, sole proprietorship, or other kind of organization that you work for, plus all organizations that have control over, are under the control of, or are under common control with that organization.  **Control** means ownership of substantially all the assets of an entity, or the power to direct its management and policies by vote, contract, or otherwise.  Control can be direct or indirect.
+
+**Your licenses** are all the licenses granted to you for the software under these terms.
+
+**Use** means anything you do with the software requiring one of your licenses.

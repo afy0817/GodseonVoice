@@ -1,0 +1,551 @@
+﻿<UserControl x:Class="GodseonVoice.Views.DialogsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:GodseonVoice.Controls"
+             xmlns:inf="clr-namespace:GodseonVoice.Infrastructure"
+             xmlns:m="clr-namespace:GodseonVoice.Models"
+             xmlns:svc="clr-namespace:GodseonVoice.Services">
+
+    <UserControl.Resources>
+        <!-- M3 다이얼로그 카드: radius 28 · padding 24 · surface-high -->
+        <Style x:Key="DialogCard" TargetType="Border">
+            <Setter Property="CornerRadius" Value="28" />
+            <Setter Property="Padding" Value="24" />
+            <Setter Property="Background" Value="{DynamicResource MdSurfaceHighBrush}" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Effect">
+                <Setter.Value>
+                    <DropShadowEffect BlurRadius="48" ShadowDepth="16" Direction="270"
+                                      Opacity="0.45" Color="Black" />
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- 프리셋 요약 카드(삭제·불러오기 다이얼로그 공용) -->
+        <DataTemplate x:Key="PresetSummaryCard">
+            <Border CornerRadius="12" Padding="14" Background="{DynamicResource MdSurfaceBrush}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Border Width="10" Height="10" CornerRadius="5">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Setter Property="Background" Value="{DynamicResource MdAccentBrush}" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Model.Color}"
+                                                 Value="{x:Static m:PresetColor.Tertiary}">
+                                        <Setter Property="Background" Value="{DynamicResource MdTertiaryBrush}" />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding Model.Color}"
+                                                 Value="{x:Static m:PresetColor.Ok}">
+                                        <Setter Property="Background" Value="{DynamicResource MdOkBrush}" />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding Model.Color}"
+                                                 Value="{x:Static m:PresetColor.Info}">
+                                        <Setter Property="Background" Value="{DynamicResource MdInfoBrush}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                    </Border>
+                    <StackPanel Grid.Column="1" Margin="12,0,12,0">
+                        <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="Medium"
+                                   TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding Summary}" Margin="0,3,0,0"
+                                   Style="{StaticResource CaptionSmallText}" TextWrapping="Wrap" />
+                    </StackPanel>
+                    <Border Grid.Column="2" CornerRadius="6" Padding="8,2"
+                            Background="{DynamicResource MdSurfaceHighBrush}">
+                        <TextBlock Text="{Binding HotkeyDisplay}" Style="{StaticResource MonoSmallText}"
+                                   Foreground="{DynamicResource MdOnVariantBrush}" />
+                    </Border>
+                </Grid>
+            </Border>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <Grid>
+        <!-- ══ 종료 확인 (폭 420) ══════════════════════════════════════════ -->
+        <Grid Background="{DynamicResource MdScrimSoftBrush}"
+              Visibility="{Binding ExitDialogOpen, Converter={StaticResource BoolToVis}}">
+            <Border Style="{StaticResource DialogCard}" Width="420">
+                <StackPanel>
+                    <c:Icon Glyph="power_settings_new" FontSize="24"
+                            Foreground="{DynamicResource MdAccentBrush}" />
+                    <TextBlock Text="{DynamicResource Str.Dialog.ExitTitle}" Margin="0,12,0,0"
+                               Style="{StaticResource DialogTitleText}" />
+                    <TextBlock Margin="0,16,0,0" Style="{StaticResource BodyText}"
+                               TextAlignment="Center"
+                               Foreground="{DynamicResource MdOnVariantBrush}"
+                               Text="{DynamicResource Str.Dialog.ExitBody}" />
+
+                    <Border Margin="0,16,0,0" CornerRadius="12" Padding="12" BorderThickness="1">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Setter Property="Background" Value="Transparent" />
+                                <Setter Property="BorderBrush" Value="{DynamicResource MdDividerBrush}" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding PendingExitMode}"
+                                                 Value="{x:Static m:ExitMode.Tray}">
+                                        <Setter Property="Background" Value="{DynamicResource MdSurfaceBrush}" />
+                                        <Setter Property="BorderBrush" Value="{DynamicResource MdAccentBrush}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <RadioButton Style="{StaticResource M3RadioBare}" GroupName="ExitChoice"
+                                         IsChecked="{Binding PendingExitMode, Mode=TwoWay,
+                                             Converter={StaticResource EnumEquals}, ConverterParameter=Tray}" />
+                            <StackPanel Grid.Column="1" Margin="12,0,0,0">
+                                <TextBlock Text="{DynamicResource Str.Settings.CloseToTray}" />
+                                <TextBlock Text="{DynamicResource Str.Dialog.ExitTrayHint}"
+                                           Style="{StaticResource CaptionSmallText}" Margin="0,2,0,0" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <Border Margin="0,8,0,0" CornerRadius="12" Padding="12" BorderThickness="1">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Setter Property="Background" Value="Transparent" />
+                                <Setter Property="BorderBrush" Value="{DynamicResource MdDividerBrush}" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding PendingExitMode}"
+                                                 Value="{x:Static m:ExitMode.Quit}">
+                                        <Setter Property="Background" Value="{DynamicResource MdSurfaceBrush}" />
+                                        <Setter Property="BorderBrush" Value="{DynamicResource MdAccentBrush}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <RadioButton Style="{StaticResource M3RadioBare}" GroupName="ExitChoice"
+                                         IsChecked="{Binding PendingExitMode, Mode=TwoWay,
+                                             Converter={StaticResource EnumEquals}, ConverterParameter=Quit}" />
+                            <StackPanel Grid.Column="1" Margin="12,0,0,0">
+                                <TextBlock Text="{DynamicResource Str.Settings.CloseQuit}" />
+                                <TextBlock Text="{DynamicResource Str.Dialog.ExitQuitHint}"
+                                           Style="{StaticResource CaptionSmallText}" Margin="0,2,0,0" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <CheckBox Style="{StaticResource M3CheckBox}" Margin="0,16,0,0"
+                              IsChecked="{Binding DontAskAgain, Mode=TwoWay}"
+                              Content="{DynamicResource Str.Dialog.ExitDontAsk}" />
+
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
+                        <Button Style="{StaticResource TextButton}" Content="{DynamicResource Str.Common.Cancel}"
+                                Command="{Binding CloseExitDialogCommand}" />
+                        <Button Margin="8,0,0,0" Padding="22,0" Command="{Binding ConfirmExitCommand}"
+                                Content="{Binding ExitConfirmLabel}">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource FilledButton}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding ExitConfirmIsDanger}" Value="True">
+                                            <Setter Property="Background"
+                                                    Value="{DynamicResource MdErrorStrongBrush}" />
+                                            <Setter Property="Foreground"
+                                                    Value="{DynamicResource MdOnErrorStrongBrush}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                        </Button>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <!-- ══ 프리셋 삭제 확인 (폭 400) ═══════════════════════════════════ -->
+        <Grid Background="{DynamicResource MdScrimSoftBrush}"
+              Visibility="{Binding DeleteDialogOpen, Converter={StaticResource BoolToVis}}">
+            <Border Style="{StaticResource DialogCard}" Width="400">
+                <StackPanel>
+                    <c:Icon Glyph="delete" FontSize="24" Foreground="{DynamicResource MdErrorBrush}" />
+                    <TextBlock Text="{DynamicResource Str.Dialog.DeleteTitle}" Margin="0,12,0,0"
+                               Style="{StaticResource DialogTitleText}" />
+                    <ContentControl Margin="0,16,0,0" Content="{Binding Presets.Selected}"
+                                    ContentTemplate="{StaticResource PresetSummaryCard}" />
+                    <TextBlock Margin="0,16,0,0" Style="{StaticResource BodyText}" TextAlignment="Center"
+                               Foreground="{DynamicResource MdOnVariantBrush}"
+                               Text="{DynamicResource Str.Dialog.DeleteBody}" />
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
+                        <Button Style="{StaticResource TextButton}" Content="{DynamicResource Str.Common.Cancel}"
+                                Command="{Binding CloseDeleteDialogCommand}" />
+                        <Button Style="{StaticResource DangerButton}" Margin="8,0,0,0" Padding="22,0"
+                                Command="{Binding ConfirmDeleteCommand}" AutomationProperties.Name="{DynamicResource Str.Common.Delete}">
+                            <StackPanel Orientation="Horizontal">
+                                <c:Icon Glyph="delete" FontSize="18" />
+                                <TextBlock Text="{DynamicResource Str.Common.Delete}" Margin="6,0,0,0" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <!-- ══ 프리셋 불러오기 확인 (폭 430) ═══════════════════════════════ -->
+        <Grid Background="{DynamicResource MdScrimSoftBrush}"
+              Visibility="{Binding LoadDialogOpen, Converter={StaticResource BoolToVis}}">
+            <Border Style="{StaticResource DialogCard}" Width="430">
+                <StackPanel>
+                    <c:Icon Glyph="download" FontSize="24" Foreground="{DynamicResource MdAccentBrush}" />
+                    <TextBlock Text="{DynamicResource Str.Dialog.LoadTitle}" Margin="0,12,0,0"
+                               Style="{StaticResource DialogTitleText}" />
+                    <ContentControl Margin="0,16,0,0" Content="{Binding Presets.Selected}"
+                                    ContentTemplate="{StaticResource PresetSummaryCard}" />
+
+                    <Border Margin="0,16,0,0" CornerRadius="12" Padding="14,12"
+                            Background="{DynamicResource MdErrorContBrush}"
+                            Visibility="{Binding LoadWarn, Converter={StaticResource BoolToVis}}">
+                        <StackPanel Orientation="Horizontal">
+                            <c:Icon Glyph="warning" FontSize="18" VerticalAlignment="Top"
+                                    Foreground="{DynamicResource MdErrorBrush}" />
+                            <TextBlock Margin="10,0,0,0" MaxWidth="330" FontSize="12" LineHeight="19"
+                                       TextWrapping="Wrap"
+                                       Foreground="{DynamicResource MdErrorBrush}"
+                                       Text="{DynamicResource Str.Dialog.LoadWarn}" />
+                        </StackPanel>
+                    </Border>
+
+                    <TextBlock Margin="0,16,0,0" Style="{StaticResource CaptionText}"
+                               Text="{DynamicResource Str.Dialog.LoadNote}" />
+
+                    <WrapPanel HorizontalAlignment="Right" Margin="0,20,0,0">
+                        <Button Style="{StaticResource TextButton}" Content="{DynamicResource Str.Common.Cancel}" Margin="0,0,8,0"
+                                Command="{Binding CloseLoadDialogCommand}" />
+                        <Button Style="{StaticResource OutlinedButtonOnSurface}" Margin="0,0,8,0"
+                                Visibility="{Binding LoadWarn, Converter={StaticResource BoolToVis}}"
+                                Command="{Binding SaveThenLoadCommand}" AutomationProperties.Name="{DynamicResource Str.Dialog.LoadSaveThenLoad}">
+                            <StackPanel Orientation="Horizontal">
+                                <c:Icon Glyph="save" FontSize="18" />
+                                <TextBlock Text="{DynamicResource Str.Dialog.LoadSaveThenLoad}" Margin="6,0,0,0" />
+                            </StackPanel>
+                        </Button>
+                        <Button Style="{StaticResource FilledButton}" Padding="22,0"
+                                Content="{Binding LoadConfirmLabel}"
+                                Command="{Binding ConfirmLoadCommand}" />
+                    </WrapPanel>
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <!-- ══ 설정 가져오기 결과 (폭 520) ═════════════════════════════════ -->
+        <Grid Background="{DynamicResource MdScrimSoftBrush}"
+              Visibility="{Binding ImportDialogOpen, Converter={StaticResource BoolToVis}}">
+            <Border Style="{StaticResource DialogCard}" Width="520" MaxHeight="760">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel>
+                        <c:Icon Glyph="task_alt" FontSize="24" Foreground="{DynamicResource MdOkBrush}" />
+                        <TextBlock Text="{DynamicResource Str.Dialog.ImportTitle}" Margin="0,12,0,0"
+                                   Style="{StaticResource DialogTitleText}" />
+
+                        <Border Margin="0,16,0,0" CornerRadius="12" Padding="14"
+                                Background="{DynamicResource MdSurfaceBrush}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <c:Icon Glyph="description" FontSize="22"
+                                        Foreground="{DynamicResource MdOnVariantBrush}" />
+                                <StackPanel Grid.Column="1" Margin="12,0,0,0">
+                                    <TextBlock Text="{Binding ImportResult.FileName}" FontSize="13"
+                                               FontWeight="Medium" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="{Binding ImportMetaText}" Margin="0,3,0,0"
+                                               Style="{StaticResource MonoSmallText}"
+                                               Foreground="{DynamicResource MdOutlineBrush}" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+
+                        <ItemsControl Margin="0,16,0,0" Focusable="False"
+                                      ItemsSource="{Binding ImportResult.Items}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Margin="0,0,0,6" CornerRadius="10" Padding="12,10"
+                                            Background="{DynamicResource MdSurfaceBrush}">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <c:Icon FontSize="18">
+                                                <c:Icon.Style>
+                                                    <Style TargetType="c:Icon"
+                                                           BasedOn="{StaticResource {x:Type c:Icon}}">
+                                                        <Setter Property="Glyph" Value="check_circle" />
+                                                        <Setter Property="Foreground"
+                                                                Value="{DynamicResource MdOkBrush}" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding Status}"
+                                                                Value="{x:Static svc:ImportItemStatus.Added}">
+                                                                <Setter Property="Glyph" Value="add_circle" />
+                                                            </DataTrigger>
+                                                            <DataTrigger Binding="{Binding Status}"
+                                                                Value="{x:Static svc:ImportItemStatus.Overwritten}">
+                                                                <Setter Property="Glyph" Value="sync" />
+                                                                <Setter Property="Foreground"
+                                                                    Value="{DynamicResource MdOnAccentContBrush}" />
+                                                            </DataTrigger>
+                                                            <DataTrigger Binding="{Binding Status}"
+                                                                Value="{x:Static svc:ImportItemStatus.Partial}">
+                                                                <Setter Property="Glyph" Value="warning" />
+                                                                <Setter Property="Foreground"
+                                                                    Value="{DynamicResource MdWarnBrush}" />
+                                                            </DataTrigger>
+                                                            <DataTrigger Binding="{Binding Status}"
+                                                                Value="{x:Static svc:ImportItemStatus.Skipped}">
+                                                                <Setter Property="Glyph" Value="block" />
+                                                                <Setter Property="Foreground"
+                                                                    Value="{DynamicResource MdOnVariantBrush}" />
+                                                            </DataTrigger>
+                                                            <DataTrigger Binding="{Binding Status}"
+                                                                Value="{x:Static svc:ImportItemStatus.Error}">
+                                                                <Setter Property="Glyph" Value="error" />
+                                                                <Setter Property="Foreground"
+                                                                    Value="{DynamicResource MdErrorBrush}" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </c:Icon.Style>
+                                            </c:Icon>
+                                            <StackPanel Grid.Column="1" Margin="12,0,12,0">
+                                                <TextBlock Text="{Binding Name}" FontSize="13"
+                                                           TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Text="{Binding Detail}" Margin="0,2,0,0"
+                                                           Style="{StaticResource CaptionSmallText}"
+                                                           TextWrapping="Wrap" />
+                                            </StackPanel>
+                                            <Border Grid.Column="2" CornerRadius="6" Padding="8,3"
+                                                    Background="{DynamicResource MdSurfaceHighBrush}">
+                                                <TextBlock FontSize="11" FontWeight="Medium">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock"
+                                                               BasedOn="{StaticResource {x:Type TextBlock}}">
+                                                            <Setter Property="Text" Value="{DynamicResource Str.Dialog.ImportApplied}" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding Status}"
+                                                                    Value="{x:Static svc:ImportItemStatus.Added}">
+                                                                    <Setter Property="Text" Value="{DynamicResource Str.Dialog.ImportAdded}" />
+                                                                </DataTrigger>
+                                                                <DataTrigger Binding="{Binding Status}"
+                                                                    Value="{x:Static svc:ImportItemStatus.Overwritten}">
+                                                                    <Setter Property="Text" Value="{DynamicResource Str.Dialog.ImportOverwritten}" />
+                                                                </DataTrigger>
+                                                                <DataTrigger Binding="{Binding Status}"
+                                                                    Value="{x:Static svc:ImportItemStatus.Partial}">
+                                                                    <Setter Property="Text" Value="{DynamicResource Str.Dialog.ImportPartial}" />
+                                                                </DataTrigger>
+                                                                <DataTrigger Binding="{Binding Status}"
+                                                                    Value="{x:Static svc:ImportItemStatus.Skipped}">
+                                                                    <Setter Property="Text" Value="{DynamicResource Str.Dialog.ImportSkipped}" />
+                                                                </DataTrigger>
+                                                                <DataTrigger Binding="{Binding Status}"
+                                                                    Value="{x:Static svc:ImportItemStatus.Error}">
+                                                                    <Setter Property="Text" Value="{DynamicResource Str.Dialog.ImportError}" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
+                                                </TextBlock>
+                                            </Border>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <Border Margin="0,10,0,0" CornerRadius="12" Padding="14,12"
+                                Background="{DynamicResource MdOkContBrush}">
+                            <StackPanel Orientation="Horizontal">
+                                <c:Icon Glyph="info" FontSize="18" VerticalAlignment="Top"
+                                        Foreground="{DynamicResource MdOkBrush}" />
+                                <TextBlock Margin="10,0,0,0" MaxWidth="410" FontSize="12" LineHeight="19"
+                                           TextWrapping="Wrap"
+                                           Foreground="{DynamicResource MdOkBrush}"
+                                           Text="{DynamicResource Str.Dialog.ImportNote}" />
+                            </StackPanel>
+                        </Border>
+
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
+                            <Button Style="{StaticResource OutlinedButtonOnSurface}"
+                                    Command="{Binding UndoImportCommand}" AutomationProperties.Name="{DynamicResource Str.Common.Undo}">
+                                <StackPanel Orientation="Horizontal">
+                                    <c:Icon Glyph="undo" FontSize="18" />
+                                    <TextBlock Text="{DynamicResource Str.Common.Undo}" Margin="6,0,0,0" />
+                                </StackPanel>
+                            </Button>
+                            <Button Style="{StaticResource FilledButton}" Margin="8,0,0,0" Padding="24,0"
+                                    Content="{DynamicResource Str.Common.Confirm}" Command="{Binding CloseImportDialogCommand}" />
+                        </StackPanel>
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+        </Grid>
+
+        <!-- ══ 상세 도움말 (폭 560) — 물음표를 누르면 열린다 ══════════════════ -->
+        <Grid Background="{DynamicResource MdScrimSoftBrush}"
+              Visibility="{Binding HelpDialogOpen, Converter={StaticResource BoolToVis}}">
+            <Border Style="{StaticResource DialogCard}" Width="560" MaxHeight="760"
+                    DataContext="{Binding Help}">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <!-- 헤더: 항목 이름 + 범위 -->
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <c:Icon Glyph="help" FontSize="24" VerticalAlignment="Top" Margin="0,2,0,0"
+                                Foreground="{DynamicResource MdAccentBrush}" />
+                        <StackPanel Grid.Column="1" Margin="12,0,0,0">
+                            <TextBlock Text="{DynamicResource Str.Help.DialogTitle}"
+                                       Style="{StaticResource CaptionSmallText}" />
+                            <TextBlock Text="{Binding Title}" Margin="0,2,0,0" TextWrapping="Wrap"
+                                       Style="{StaticResource DialogTitleText}"
+                                       TextAlignment="Left" HorizontalAlignment="Left" />
+                            <TextBlock Text="{Binding Range}" Margin="0,6,0,0"
+                                       Style="{StaticResource MonoSmallText}"
+                                       Foreground="{DynamicResource MdOutlineBrush}"
+                                       Visibility="{Binding HasRange, Converter={StaticResource BoolToVis}}" />
+                        </StackPanel>
+                    </Grid>
+
+                    <ScrollViewer Grid.Row="1" Margin="0,18,0,0" VerticalScrollBarVisibility="Auto">
+                        <StackPanel>
+                            <!-- 기본 설명 -->
+                            <Border CornerRadius="12" Padding="14"
+                                    Background="{DynamicResource MdSurfaceBrush}">
+                                <TextBlock Text="{Binding Description}" FontSize="13" LineHeight="21"
+                                           LineStackingStrategy="BlockLineHeight" TextWrapping="Wrap" />
+                            </Border>
+
+                            <!-- 이 값을 바꾸면 -->
+                            <StackPanel Margin="0,18,0,0"
+                                        Visibility="{Binding HasEffect, Converter={StaticResource BoolToVis}}">
+                                <StackPanel Orientation="Horizontal">
+                                    <c:Icon Glyph="graphic_eq" FontSize="18"
+                                            Foreground="{DynamicResource MdAccentBrush}" />
+                                    <TextBlock Margin="8,0,0,0" FontSize="13" FontWeight="Medium"
+                                               VerticalAlignment="Center"
+                                               Foreground="{DynamicResource MdAccentBrush}"
+                                               Text="{DynamicResource Str.Help.SectionEffect}" />
+                                </StackPanel>
+                                <TextBlock Margin="26,6,0,0" FontSize="13" LineHeight="21"
+                                           LineStackingStrategy="BlockLineHeight" TextWrapping="Wrap"
+                                           Text="{Binding Effect}" />
+                            </StackPanel>
+
+                            <!-- 이럴 때 씁니다 -->
+                            <StackPanel Margin="0,18,0,0"
+                                        Visibility="{Binding HasUsage, Converter={StaticResource BoolToVis}}">
+                                <StackPanel Orientation="Horizontal">
+                                    <c:Icon Glyph="check_circle" FontSize="18"
+                                            Foreground="{DynamicResource MdOkBrush}" />
+                                    <TextBlock Margin="8,0,0,0" FontSize="13" FontWeight="Medium"
+                                               VerticalAlignment="Center"
+                                               Foreground="{DynamicResource MdOkBrush}"
+                                               Text="{DynamicResource Str.Help.SectionUsage}" />
+                                </StackPanel>
+                                <TextBlock Margin="26,6,0,0" FontSize="13" LineHeight="21"
+                                           LineStackingStrategy="BlockLineHeight" TextWrapping="Wrap"
+                                           Text="{Binding Usage}" />
+                            </StackPanel>
+
+                            <!-- 팁 -->
+                            <Border Margin="0,18,0,0" CornerRadius="12" Padding="14,12"
+                                    Background="{DynamicResource MdAccentContBrush}"
+                                    Visibility="{Binding HasTip, Converter={StaticResource BoolToVis}}">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <c:Icon Glyph="info" FontSize="18" VerticalAlignment="Top"
+                                            Foreground="{DynamicResource MdOnAccentContBrush}" />
+                                    <StackPanel Grid.Column="1" Margin="10,0,0,0">
+                                        <TextBlock FontSize="11" FontWeight="Medium"
+                                                   Foreground="{DynamicResource MdOnAccentContBrush}"
+                                                   Text="{DynamicResource Str.Help.SectionTip}" />
+                                        <TextBlock Margin="0,4,0,0" FontSize="12" LineHeight="19"
+                                                   LineStackingStrategy="BlockLineHeight" TextWrapping="Wrap"
+                                                   Foreground="{DynamicResource MdOnAccentContBrush}"
+                                                   Text="{Binding Tip}" />
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+
+                    <Button Grid.Row="2" Style="{StaticResource FilledButton}" Margin="0,20,0,0"
+                            Padding="24,0" HorizontalAlignment="Right"
+                            Content="{DynamicResource Str.Common.Close}"
+                            Command="{Binding DataContext.CloseHelpDialogCommand,
+                                RelativeSource={RelativeSource AncestorType=UserControl}}" />
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- ══ 문서 뷰어 — 라이선스 전문 · 서드파티 고지 ═══════════════════ -->
+        <Grid Background="{DynamicResource MdScrimSoftBrush}"
+              Visibility="{Binding DocumentDialogOpen, Converter={StaticResource BoolToVis}}">
+            <Border Style="{StaticResource DialogCard}" Width="820" MaxHeight="860"
+                    DataContext="{Binding Document}">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <StackPanel Orientation="Horizontal">
+                        <c:Icon Glyph="description" FontSize="22"
+                                Foreground="{DynamicResource MdAccentBrush}" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding Title}" Margin="10,0,0,0" VerticalAlignment="Center"
+                                   Style="{StaticResource CardTitleText}" />
+                    </StackPanel>
+
+                    <!-- Markdown 을 서식대로 렌더링해 보여 준다(MarkdownRenderer). 텍스트 선택·복사 가능. -->
+                    <Border Grid.Row="1" Margin="0,16,0,0" CornerRadius="12"
+                            Background="{DynamicResource MdSurfaceBrush}">
+                        <FlowDocumentScrollViewer Document="{Binding Document}"
+                                                  VerticalScrollBarVisibility="Auto"
+                                                  HorizontalScrollBarVisibility="Disabled"
+                                                  IsSelectionEnabled="True"
+                                                  Padding="20,16"
+                                                  Background="Transparent"
+                                                  BorderThickness="0" />
+                    </Border>
+
+                    <Button Grid.Row="2" Style="{StaticResource FilledButton}" Margin="0,20,0,0"
+                            Padding="24,0" HorizontalAlignment="Right"
+                            Content="{DynamicResource Str.Common.Close}"
+                            AutomationProperties.Name="{DynamicResource Str.Common.Close}"
+                            Command="{Binding DataContext.CloseDocumentDialogCommand,
+                                RelativeSource={RelativeSource AncestorType=UserControl}}" />
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>

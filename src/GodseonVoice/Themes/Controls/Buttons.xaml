@@ -1,0 +1,200 @@
+﻿<!--
+  M3 버튼 6종 + 아이콘 버튼.
+  라운드는 inf:Corner.Radius (상속형 첨부 속성)로 인스턴스마다 지정한다.
+-->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:inf="clr-namespace:GodseonVoice.Infrastructure">
+
+    <!-- 공통 템플릿: Border(라운드) + 중앙 정렬 ContentPresenter -->
+    <ControlTemplate x:Key="M3ButtonTemplate" TargetType="ButtonBase">
+        <Border x:Name="Bd"
+                Background="{TemplateBinding Background}"
+                BorderBrush="{TemplateBinding BorderBrush}"
+                BorderThickness="{TemplateBinding BorderThickness}"
+                CornerRadius="{Binding Path=(inf:Corner.Radius), RelativeSource={RelativeSource Self}}"
+                Padding="{TemplateBinding Padding}"
+                SnapsToDevicePixels="True">
+            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"
+                              RecognizesAccessKey="True" />
+        </Border>
+        <ControlTemplate.Triggers>
+            <Trigger Property="IsEnabled" Value="False">
+                <Setter TargetName="Bd" Property="Opacity" Value="0.38" />
+            </Trigger>
+        </ControlTemplate.Triggers>
+    </ControlTemplate>
+
+    <Style x:Key="M3ButtonBase" TargetType="ButtonBase">
+        <Setter Property="Template" Value="{StaticResource M3ButtonTemplate}" />
+        <Setter Property="FontFamily" Value="{DynamicResource AppFont}" />
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="FontWeight" Value="Medium" />
+        <Setter Property="Height" Value="40" />
+        <Setter Property="Padding" Value="18,0" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="SnapsToDevicePixels" Value="True" />
+        <Setter Property="inf:Corner.Radius" Value="20" />
+    </Style>
+
+    <!-- filled: accent 배경, hover accent-hover -->
+    <Style x:Key="FilledButton" TargetType="Button" BasedOn="{StaticResource M3ButtonBase}">
+        <Setter Property="Background" Value="{DynamicResource MdAccentBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource MdOnAccentBrush}" />
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Background" Value="{DynamicResource MdAccentHoverBrush}" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <!-- tonal: accent-container 배경, hover accent-cont-h -->
+    <Style x:Key="TonalButton" TargetType="Button" BasedOn="{StaticResource M3ButtonBase}">
+        <Setter Property="Background" Value="{DynamicResource MdAccentContBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource MdOnAccentContBrush}" />
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Background" Value="{DynamicResource MdAccentContHBrush}" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <!-- outlined: 1px outline + accent 텍스트, hover surface-high -->
+    <Style x:Key="OutlinedButton" TargetType="Button" BasedOn="{StaticResource M3ButtonBase}">
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="BorderBrush" Value="{DynamicResource MdOutlineBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource MdAccentBrush}" />
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Background" Value="{DynamicResource MdSurfaceHighBrush}" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <!-- outlined 변형: hover surface-max (다이얼로그·팝업 내부에서 사용) -->
+    <Style x:Key="OutlinedButtonOnSurface" TargetType="Button" BasedOn="{StaticResource OutlinedButton}">
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Background" Value="{DynamicResource MdSurfaceMaxBrush}" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <!-- text: 배경 없음, accent 텍스트, hover surface-max -->
+    <Style x:Key="TextButton" TargetType="Button" BasedOn="{StaticResource M3ButtonBase}">
+        <Setter Property="Foreground" Value="{DynamicResource MdAccentBrush}" />
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Background" Value="{DynamicResource MdSurfaceMaxBrush}" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <!-- 중립 text 버튼(건너뛰기 등): on-variant 텍스트 -->
+    <Style x:Key="QuietTextButton" TargetType="Button" BasedOn="{StaticResource M3ButtonBase}">
+        <Setter Property="Foreground" Value="{DynamicResource MdOnVariantBrush}" />
+        <Setter Property="FontSize" Value="13" />
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Background" Value="{DynamicResource MdSurfaceMaxBrush}" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <!-- 파괴적 액션: error-strong 배경 -->
+    <Style x:Key="DangerButton" TargetType="Button" BasedOn="{StaticResource M3ButtonBase}">
+        <Setter Property="Background" Value="{DynamicResource MdErrorStrongBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource MdOnErrorStrongBrush}" />
+    </Style>
+
+    <!-- 파괴적 액션(외곽선): error 보더 + error 텍스트 -->
+    <Style x:Key="DangerOutlinedButton" TargetType="Button" BasedOn="{StaticResource M3ButtonBase}">
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="BorderBrush" Value="{DynamicResource MdErrorBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource MdErrorBrush}" />
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Background" Value="{DynamicResource MdSurfaceHighBrush}" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <!-- 앱 바 아이콘 버튼: 40×40, radius 20, hover surface-high -->
+    <Style x:Key="IconButton" TargetType="Button" BasedOn="{StaticResource M3ButtonBase}">
+        <Setter Property="Width" Value="40" />
+        <Setter Property="Height" Value="40" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Foreground" Value="{DynamicResource MdOnVariantBrush}" />
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Background" Value="{DynamicResource MdSurfaceHighBrush}" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <!-- 닫기 버튼: hover 시 error-container -->
+    <Style x:Key="CloseIconButton" TargetType="Button" BasedOn="{StaticResource IconButton}">
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Background" Value="{DynamicResource MdErrorContBrush}" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <!-- 소스 행의 작은 아이콘 버튼(32×32) -->
+    <Style x:Key="SmallIconButton" TargetType="Button" BasedOn="{StaticResource M3ButtonBase}">
+        <Setter Property="Width" Value="32" />
+        <Setter Property="Height" Value="32" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="inf:Corner.Radius" Value="16" />
+        <Setter Property="Foreground" Value="{DynamicResource MdOnVariantBrush}" />
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Background" Value="{DynamicResource MdSurfaceMaxBrush}" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+
+    <!-- 앱 바의 상태 칩. 배경은 상태(정상/오류)에 따라 바뀌고, 오류일 때만 눌러서 조치로 갈 수 있다. -->
+    <Style x:Key="StatusChipButton" TargetType="Button">
+        <Setter Property="Padding" Value="10,0,12,0" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Foreground" Value="{DynamicResource MdErrorBrush}" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="Chip" CornerRadius="8"
+                            Background="{DynamicResource MdErrorContBrush}"
+                            Padding="{TemplateBinding Padding}">
+                        <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <DataTrigger Binding="{Binding StatusOk}" Value="True">
+                            <Setter TargetName="Chip" Property="Background"
+                                    Value="{DynamicResource MdOkContBrush}" />
+                            <Setter Property="Foreground" Value="{DynamicResource MdOkBrush}" />
+                            <!-- 정상일 때는 누를 일이 없으므로 커서도 기본으로 되돌린다. -->
+                            <Setter Property="Cursor" Value="Arrow" />
+                        </DataTrigger>
+                        <MultiDataTrigger>
+                            <MultiDataTrigger.Conditions>
+                                <Condition Binding="{Binding StatusOk}" Value="False" />
+                                <Condition Binding="{Binding RelativeSource={RelativeSource Self},
+                                                     Path=IsMouseOver}" Value="True" />
+                            </MultiDataTrigger.Conditions>
+                            <Setter TargetName="Chip" Property="Background"
+                                    Value="{DynamicResource MdErrorStrongBrush}" />
+                            <Setter Property="Foreground" Value="{DynamicResource MdOnErrorStrongBrush}" />
+                        </MultiDataTrigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+</ResourceDictionary>

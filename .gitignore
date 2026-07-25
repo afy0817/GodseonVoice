@@ -1,0 +1,52 @@
+﻿# ── .NET 빌드 산출물 ────────────────────────────────────────────────
+bin/
+obj/
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.binlog
+artifacts/
+publish/
+
+# ── Visual Studio · Rider · VS Code ─────────────────────────────────
+.vs/
+.idea/
+*.DotSettings.user
+# .vscode 는 launch.json / tasks.json 을 공유하려고 커밋한다.
+# 개인 설정만 제외:
+.vscode/settings.json
+.vscode/*.local.json
+
+# ── Claude Code 작업 파일 · 디자인 핸드오프(커밋하지 않음) ──────────
+# .claude/design 에 UI 명세와 브라우저 프로토타입이 들어 있다. 빌드와 무관하며,
+# 프로토타입은 Google Fonts / unpkg 에서 CDN 으로 자원을 받아오므로 공개 리포에 넣지 않는다.
+# 빌드에 필요한 스펙(effect-params.json · tooltips.json)은
+# src/GodseonVoice/Assets/Spec/ 에 있으므로 반드시 커밋된다.
+.claude/
+
+# ── 재배포하면 안 되는 서드파티 설치 파일 ───────────────────────────
+# VB-CABLE 은 조건부로 번들이 허용되는 도네이션웨어지만, 이 프로젝트는 포함하지 않기로 했다.
+# (대신 설치하면 VB-Audio 의 사용 조건 화면을 건너뛰고 도네이션웨어 고지 의무를 우리가 지게 된다.)
+# 앱은 공식 페이지만 열어 준다 — Services/VbCableService.cs
+src/GodseonVoice/Assets/Installer/
+**/VBCABLE_*.zip
+**/VBCABLE_Setup*.exe
+
+# ── OS · 편집기 부산물 ──────────────────────────────────────────────
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+.DS_Store
+*~
+*.swp
+
+# ── 로그 · 임시 ─────────────────────────────────────────────────────
+*.log
+*.tmp
+

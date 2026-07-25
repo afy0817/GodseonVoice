@@ -1,0 +1,14 @@
+COPYRIGHT 1999-2009 Stephan M. Bernsee <smb [AT] dspdimension [DOT] com>
+
+                       The Wide Open License (WOL)
+
+Permission to use, copy, modify, distribute and sell this software and its
+documentation for any purpose is hereby granted without fee, provided that
+the above copyright notice and this license appear in all source copies.
+THIS SOFTWARE IS PROVIDED "AS IS" WITHOUT EXPRESS OR IMPLIED WARRANTY OF
+ANY KIND. See http://www.dspguru.com/wol.htm for more information.
+
+────────────────────────────────────────────────────────────────────────────
+적용 대상: src/GodseonVoice/Audio/Dsp/PhaseVocoder.cs 의 STFT 분석·합성 부분.
+원본은 Stephan M. Bernsee 의 smbPitchShift.cpp 이며, 해설은 아래 글에 있다.
+http://blogs.zynaptiq.com/bernsee/pitch-shifting-using-the-ft/

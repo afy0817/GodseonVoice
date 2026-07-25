@@ -1,0 +1,55 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "build",
+      "command": "dotnet",
+      "type": "process",
+      "args": [
+        "build",
+        "${workspaceFolder}/GodseonVoice.sln",
+        "-consoleloggerparameters:NoSummary;ForceNoAlign"
+      ],
+      "problemMatcher": "$msCompile",
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      }
+    },
+    {
+      "label": "build-release",
+      "command": "dotnet",
+      "type": "process",
+      "args": [
+        "build",
+        "${workspaceFolder}/GodseonVoice.sln",
+        "-c",
+        "Release",
+        "-consoleloggerparameters:NoSummary;ForceNoAlign"
+      ],
+      "problemMatcher": "$msCompile"
+    },
+    {
+      "label": "설정 초기화 (마법사 다시 보기)",
+      "command": "powershell",
+      "type": "process",
+      "args": [
+        "-NoProfile",
+        "-Command",
+        "Remove-Item \"$env:APPDATA\\GodseonVoice\\settings.json\" -ErrorAction SilentlyContinue; Write-Host '설정을 초기화했습니다.'"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "로그 보기",
+      "command": "powershell",
+      "type": "process",
+      "args": [
+        "-NoProfile",
+        "-Command",
+        "Get-Content \"$env:APPDATA\\GodseonVoice\\log.txt\" -Tail 40"
+      ],
+      "problemMatcher": []
+    }
+  ]
+}

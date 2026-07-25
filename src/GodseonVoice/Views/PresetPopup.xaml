@@ -1,0 +1,266 @@
+﻿<UserControl x:Class="GodseonVoice.Views.PresetPopup"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:GodseonVoice.Controls"
+             xmlns:inf="clr-namespace:GodseonVoice.Infrastructure"
+             xmlns:m="clr-namespace:GodseonVoice.Models">
+
+    <!-- 프리셋 팝업 (폭 430 · radius 12) -->
+    <Border Width="430" MaxHeight="660" CornerRadius="12" BorderThickness="1"
+            Background="{DynamicResource MdSurfaceBrush}"
+            BorderBrush="{DynamicResource MdDividerBrush}">
+        <Border.Effect>
+            <DropShadowEffect BlurRadius="32" ShadowDepth="12" Direction="270" Opacity="0.4" Color="Black" />
+        </Border.Effect>
+
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="20">
+            <StackPanel>
+                <!-- 헤더 -->
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <c:Icon Glyph="bookmarks" FontSize="20" Foreground="{DynamicResource MdAccentBrush}" />
+                    <TextBlock Grid.Column="1" Text="{DynamicResource Str.Preset.Title}" Margin="10,0,0,0"
+                               Style="{StaticResource CardTitleText}" />
+                </Grid>
+
+                <!-- 즉시 저장 블록 -->
+                <Border Margin="0,16,0,0" CornerRadius="12" Padding="14"
+                        Background="{DynamicResource MdSurfaceHighBrush}">
+                    <StackPanel>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <c:Icon Glyph="bookmark_add" FontSize="18"
+                                    Foreground="{DynamicResource MdAccentBrush}" />
+                            <TextBlock Grid.Column="1" Text="{DynamicResource Str.Preset.SaveCurrent}" Margin="8,0,0,0"
+                                       FontSize="13" FontWeight="Medium" />
+                            <TextBlock Grid.Column="2" Text="{Binding DirtyText}" FontSize="11">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+                                        <Setter Property="Foreground" Value="{DynamicResource MdOutlineBrush}" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsDirty}" Value="True">
+                                                <Setter Property="Foreground"
+                                                        Value="{DynamicResource MdWarnBrush}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </Grid>
+
+                        <Grid Margin="0,10,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBox Style="{StaticResource M3TextBox}"
+                                     Text="{Binding NewName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                     inf:Hint.Text="{Binding PlaceholderName}" />
+                            <Button Grid.Column="1" Style="{StaticResource FilledButton}" Height="44"
+                                    Margin="8,0,0,0" Padding="18,0" inf:Corner.Radius="22"
+                                    Command="{Binding SaveNewCommand}" AutomationProperties.Name="{DynamicResource Str.Preset.SaveNew}">
+                                <StackPanel Orientation="Horizontal">
+                                    <c:Icon Glyph="save" FontSize="18" />
+                                    <TextBlock Text="{DynamicResource Str.Preset.SaveNew}" Margin="6,0,0,0" />
+                                </StackPanel>
+                            </Button>
+                        </Grid>
+
+                        <Button Style="{StaticResource OutlinedButtonOnSurface}" Margin="0,10,0,0"
+                                Height="36" Padding="12,0" inf:Corner.Radius="18" FontSize="13"
+                                Command="{Binding OverwriteCommand}">
+                            <StackPanel Orientation="Horizontal">
+                                <c:Icon Glyph="sync_saved_locally" FontSize="18" />
+                                <TextBlock Text="{Binding OverwriteLabel}" Margin="6,0,0,0"
+                                           TextTrimming="CharacterEllipsis" MaxWidth="290" />
+                            </StackPanel>
+                        </Button>
+
+                        <Border Margin="0,10,0,0" CornerRadius="8" Padding="10,8"
+                                Background="{DynamicResource MdOkContBrush}"
+                                Visibility="{Binding HasToast, Converter={StaticResource BoolToVis}}">
+                            <StackPanel Orientation="Horizontal">
+                                <c:Icon Glyph="check_circle" FontSize="16"
+                                        Foreground="{DynamicResource MdOkBrush}" />
+                                <TextBlock Text="{Binding ToastMessage}" Margin="6,0,0,0" FontSize="11"
+                                           TextWrapping="Wrap" MaxWidth="330"
+                                           Foreground="{DynamicResource MdOkBrush}" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </Border>
+
+                <!-- 프리셋 목록 -->
+                <ItemsControl ItemsSource="{Binding Items}" Margin="0,16,0,0" Focusable="False">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Button Margin="0,0,0,8" Padding="12" HorizontalContentAlignment="Stretch"
+                                    inf:Corner.Radius="12" BorderThickness="1"
+                                    Command="{Binding DataContext.SelectCommand,
+                                        RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                    CommandParameter="{Binding}">
+                                <Button.Style>
+                                    <Style TargetType="Button" BasedOn="{StaticResource M3ButtonBase}">
+                                        <Setter Property="Height" Value="Auto" />
+                                        <Setter Property="Background" Value="Transparent" />
+                                        <Setter Property="BorderBrush" Value="{DynamicResource MdDividerBrush}" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                                <Setter Property="Background"
+                                                        Value="{DynamicResource MdSurfaceHighBrush}" />
+                                                <Setter Property="BorderBrush"
+                                                        Value="{DynamicResource MdAccentBrush}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+
+                                <StackPanel>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <Border Width="10" Height="10" CornerRadius="5">
+                                            <Border.Style>
+                                                <Style TargetType="Border">
+                                                    <Setter Property="Background"
+                                                            Value="{DynamicResource MdAccentBrush}" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding Model.Color}"
+                                                                     Value="{x:Static m:PresetColor.Tertiary}">
+                                                            <Setter Property="Background"
+                                                                Value="{DynamicResource MdTertiaryBrush}" />
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding Model.Color}"
+                                                                     Value="{x:Static m:PresetColor.Ok}">
+                                                            <Setter Property="Background"
+                                                                Value="{DynamicResource MdOkBrush}" />
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding Model.Color}"
+                                                                     Value="{x:Static m:PresetColor.Info}">
+                                                            <Setter Property="Background"
+                                                                Value="{DynamicResource MdInfoBrush}" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Border.Style>
+                                        </Border>
+                                        <TextBlock Grid.Column="1" Text="{Binding Name}" Margin="10,0,8,0"
+                                                   FontSize="14" FontWeight="Medium"
+                                                   TextTrimming="CharacterEllipsis"
+                                                   HorizontalAlignment="Left">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock"
+                                                       BasedOn="{StaticResource {x:Type TextBlock}}">
+                                                    <Setter Property="Foreground"
+                                                            Value="{DynamicResource MdOnSurfaceBrush}" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                                            <Setter Property="Foreground"
+                                                                Value="{DynamicResource MdOnAccentContBrush}" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                        <Border Grid.Column="2" CornerRadius="6" Padding="8,2"
+                                                Background="{DynamicResource MdSurfaceHighBrush}">
+                                            <TextBlock Text="{Binding HotkeyDisplay}"
+                                                       Style="{StaticResource MonoSmallText}"
+                                                       Foreground="{DynamicResource MdOnVariantBrush}" />
+                                        </Border>
+                                    </Grid>
+                                    <TextBlock Text="{Binding Summary}" Margin="0,8,0,0"
+                                               Style="{StaticResource CaptionSmallText}"
+                                               TextWrapping="Wrap" HorizontalAlignment="Left" />
+                                </StackPanel>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <!-- 액션 3개 -->
+                <Grid Margin="0,8,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="8" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="8" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Button Style="{StaticResource OutlinedButton}" FontSize="13" Padding="6,0"
+                            Command="{Binding LoadCommand}" AutomationProperties.Name="{DynamicResource Str.Common.Load}">
+                        <StackPanel Orientation="Horizontal">
+                            <c:Icon Glyph="download" FontSize="18" />
+                            <TextBlock Text="{DynamicResource Str.Common.Load}" Margin="6,0,0,0" />
+                        </StackPanel>
+                    </Button>
+                    <Button Grid.Column="2" Style="{StaticResource OutlinedButton}" FontSize="13" Padding="6,0"
+                            Command="{Binding RenameCommand}" AutomationProperties.Name="{DynamicResource Str.Common.Rename}">
+                        <StackPanel Orientation="Horizontal">
+                            <c:Icon Glyph="edit" FontSize="18" />
+                            <TextBlock Text="{DynamicResource Str.Common.Rename}" Margin="6,0,0,0" />
+                        </StackPanel>
+                    </Button>
+                    <Button Grid.Column="4" Style="{StaticResource DangerOutlinedButton}" FontSize="13"
+                            Padding="6,0" Command="{Binding DeleteCommand}" AutomationProperties.Name="{DynamicResource Str.Common.Delete}">
+                        <StackPanel Orientation="Horizontal">
+                            <c:Icon Glyph="delete" FontSize="18" />
+                            <TextBlock Text="{DynamicResource Str.Common.Delete}" Margin="6,0,0,0" />
+                        </StackPanel>
+                    </Button>
+                </Grid>
+
+                <!-- 단축키 캡처 -->
+                <Border Style="{StaticResource Divider}" Margin="0,16,0,0" />
+                <TextBlock Text="{DynamicResource Str.Preset.SelectedHotkey}" Margin="0,12,0,0"
+                           Style="{StaticResource CaptionSmallText}"
+                           Foreground="{DynamicResource MdOnVariantBrush}" />
+                <Button Margin="0,6,0,0" Height="44" Padding="14,0" inf:Corner.Radius="8"
+                        HorizontalContentAlignment="Left"
+                        Command="{Binding ToggleCaptureCommand}">
+                    <Button.Style>
+                        <Style TargetType="Button" BasedOn="{StaticResource M3ButtonBase}">
+                            <Setter Property="Background" Value="{DynamicResource MdSurfaceHighBrush}" />
+                            <Setter Property="BorderThickness" Value="1" />
+                            <Setter Property="BorderBrush" Value="{DynamicResource MdOutlineBrush}" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsCapturingHotkey}" Value="True">
+                                    <Setter Property="BorderBrush" Value="{DynamicResource MdAccentBrush}" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                    <StackPanel Orientation="Horizontal">
+                        <c:Icon Glyph="keyboard" FontSize="18"
+                                Foreground="{DynamicResource MdOnVariantBrush}" />
+                        <TextBlock Text="{Binding CaptureText}" Margin="8,0,0,0">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource MonoText}">
+                                    <Setter Property="FontSize" Value="13" />
+                                    <Setter Property="Foreground" Value="{DynamicResource MdOnVariantBrush}" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsCapturingHotkey}" Value="True">
+                                            <Setter Property="Foreground"
+                                                    Value="{DynamicResource MdAccentBrush}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+        </ScrollViewer>
+    </Border>
+</UserControl>

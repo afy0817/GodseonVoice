@@ -1,0 +1,135 @@
+﻿<UserControl x:Class="GodseonVoice.Views.DockView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:GodseonVoice.Controls">
+
+    <!-- 하단 도크: 좌 = 자기 청취 모니터링 / 우 = 레벨 미터 -->
+    <Border Background="{DynamicResource MdSurfaceBrush}"
+            BorderThickness="0,1,0,0" BorderBrush="{DynamicResource MdDividerBrush}"
+            Padding="24,14">
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" MinWidth="290" />
+                <ColumnDefinition Width="20" />
+                <ColumnDefinition Width="*" MinWidth="290" />
+            </Grid.ColumnDefinitions>
+
+            <!-- ── 모니터링 ─────────────────────────────────────────────── -->
+            <StackPanel DataContext="{Binding Monitor}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <c:Icon Glyph="headphones" FontSize="20" Foreground="{DynamicResource MdAccentBrush}" />
+                    <TextBlock Grid.Column="1" Text="{DynamicResource Str.Dock.Monitoring}" Margin="10,0,0,0"
+                               FontSize="13" FontWeight="Medium" />
+                    <TextBlock Grid.Column="2" Text="{Binding LatencyText}"
+                               Style="{StaticResource MonoSmallText}"
+                               Foreground="{DynamicResource MdOkBrush}" Margin="0,0,10,0" />
+                    <ToggleButton Grid.Column="3" Style="{StaticResource M3Switch}"
+                                  IsChecked="{Binding IsEnabled, Mode=TwoWay}" />
+                </Grid>
+
+                <Grid Margin="0,10,0,0" Opacity="{Binding ContentOpacity}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="1.2*" MinWidth="120" />
+                        <ColumnDefinition Width="12" />
+                        <ColumnDefinition Width="2*" MinWidth="100" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <ComboBox Style="{StaticResource M3ComboBox}"
+                              ItemsSource="{Binding Devices}"
+                              SelectedItem="{Binding SelectedDevice, Mode=TwoWay}"
+                              DisplayMemberPath="Name" />
+                    <c:M3Slider Grid.Column="2" Minimum="0" Maximum="100" Step="1"
+                                Value="{Binding Volume, Mode=TwoWay}" />
+                    <TextBlock Grid.Column="3" Text="{Binding VolumeText}" MinWidth="52"
+                               Margin="10,0,0,0" TextAlignment="Right"
+                               Style="{StaticResource MonoText}" />
+                </Grid>
+            </StackPanel>
+
+            <!-- ── 레벨 미터 ────────────────────────────────────────────── -->
+            <StackPanel Grid.Column="2"
+                        Visibility="{Binding DataContext.ShowMeters,
+                            RelativeSource={RelativeSource AncestorType=UserControl},
+                            Converter={StaticResource BoolToVis}}"
+                        DataContext="{Binding Monitor}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <c:Icon Glyph="equalizer" FontSize="20" Foreground="{DynamicResource MdAccentBrush}" />
+                    <TextBlock Grid.Column="1" Text="{DynamicResource Str.Dock.LevelMeter}" Margin="10,0,0,0"
+                               FontSize="13" FontWeight="Medium" />
+                    <Border Grid.Column="2" CornerRadius="6" Padding="8,3">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Setter Property="Background" Value="{DynamicResource MdOkContBrush}" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Clipping}" Value="True">
+                                        <Setter Property="Background" Value="{DynamicResource MdErrorStrongBrush}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <TextBlock Text="{Binding ClipLabel}" FontSize="11" FontWeight="Medium">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+                                    <Setter Property="Foreground" Value="{DynamicResource MdOkBrush}" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Clipping}" Value="True">
+                                            <Setter Property="Foreground"
+                                                    Value="{DynamicResource MdOnErrorStrongBrush}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </Border>
+                </Grid>
+
+                <Grid Margin="0,8,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" MinWidth="84" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" MinWidth="70" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="{DynamicResource Str.Dock.InputMic}" FontSize="11"
+                               Foreground="{DynamicResource MdOnVariantBrush}" />
+                    <c:LevelMeter Grid.Column="1" Margin="10,0" Level="{Binding InputLevel}"
+                                  OkBrush="{DynamicResource MdOkBrush}"
+                                  WarnBrush="{DynamicResource MdWarnBrush}"
+                                  ErrorBrush="{DynamicResource MdErrorBrush}"
+                                  EmptyBrush="{DynamicResource MdDividerBrush}" />
+                    <TextBlock Grid.Column="2" Text="{Binding InputDbText}" TextAlignment="Right"
+                               Style="{StaticResource MonoSmallText}"
+                               Foreground="{DynamicResource MdOnVariantBrush}" />
+                </Grid>
+
+                <Grid Margin="0,8,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" MinWidth="84" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" MinWidth="70" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="{DynamicResource Str.Dock.OutputMix}" FontSize="11"
+                               Foreground="{DynamicResource MdOnVariantBrush}" />
+                    <c:LevelMeter Grid.Column="1" Margin="10,0" Level="{Binding OutputLevel}"
+                                  OkBrush="{DynamicResource MdOkBrush}"
+                                  WarnBrush="{DynamicResource MdWarnBrush}"
+                                  ErrorBrush="{DynamicResource MdErrorBrush}"
+                                  EmptyBrush="{DynamicResource MdDividerBrush}" />
+                    <TextBlock Grid.Column="2" Text="{Binding OutputDbText}" TextAlignment="Right"
+                               Style="{StaticResource MonoSmallText}"
+                               Foreground="{DynamicResource MdOnVariantBrush}" />
+                </Grid>
+            </StackPanel>
+        </Grid>
+    </Border>
+</UserControl>

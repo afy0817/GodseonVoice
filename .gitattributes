@@ -1,0 +1,24 @@
+# 텍스트 파일은 저장소에 LF 로 저장하고 체크아웃할 때 OS 에 맞춘다.
+# (Windows 에서 작업하지만 다른 OS 에서 clone 해도 diff 가 줄바꿈으로 더럽혀지지 않게 한다)
+* text=auto
+
+# ── 소스 · 설정 ──────────────────────────────────────────────────────
+*.cs        text diff=csharp
+*.xaml      text
+*.csproj    text
+*.sln       text eol=crlf
+*.json      text
+*.md        text
+*.yml       text
+*.manifest  text
+
+# ── 바이너리(변환 금지) ──────────────────────────────────────────────
+*.ttf       binary
+*.otf       binary
+*.ico       binary
+*.png       binary
+*.jpg       binary
+*.svg       text
+
+# GitHub 언어 통계에서 제외 — 서드파티 라이선스 원문은 이 프로젝트의 코드가 아니다.
+licenses/** linguist-vendored
