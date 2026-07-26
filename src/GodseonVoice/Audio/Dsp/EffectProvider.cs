@@ -42,6 +42,7 @@ public abstract class EffectProvider(ISampleProvider source, DspSettingsHolder s
     protected virtual bool NeedsTail => false;
 
     private bool _wasActive;
+    private bool _loggedNonFinite;
 
     public int Read(float[] buffer, int offset, int count)
     {
@@ -55,6 +56,7 @@ public abstract class EffectProvider(ISampleProvider source, DspSettingsHolder s
         {
             if (!_wasActive) OnActivated();
             Process(buffer, offset, read, s);
+            RecoverIfNonFinite(buffer, offset, read);
         }
         else if (_wasActive)
         {
@@ -63,6 +65,37 @@ public abstract class EffectProvider(ISampleProvider source, DspSettingsHolder s
 
         _wasActive = active;
         return read;
+    }
+
+    /// <summary>
+    /// 이 단계가 NaN · ±∞ 를 뱉었으면 블록을 무음으로 만들고 내부 상태를 리셋한다.
+    ///
+    /// IIR(EQ · 컴프)·딜레이(에코·리버브·리미터)·FFT(보코더)는 전부 상태를 들고 도는 구조라,
+    /// 비정상 값이 한 번 상태에 들어가면 입력이 무음이 돼도 계속 그 값을 재생산한다
+    /// (「엔진을 다시 시작할 때까지 멎지 않는 삐— 소리」의 정체다).
+    /// 값이 어디서 났든 여기서 끊고 그 단계만 되살리는 편이, 사용자가 재시작하기를 기다리는 것보다 낫다.
+    ///
+    /// 한 블록 안에서 하나만 찾으면 되므로 정상 상황의 비용은 선형 스캔 한 번이다.
+    /// </summary>
+    private void RecoverIfNonFinite(float[] buffer, int offset, int count)
+    {
+        var broken = false;
+        for (var i = 0; i < count; i++)
+        {
+            if (float.IsFinite(buffer[offset + i])) continue;
+            broken = true;
+            break;
+        }
+        if (!broken) return;
+
+        // Array.Clear 금지 — 이 버퍼는 NAudio WaveBuffer(런타임 타입 byte[])일 수 있어
+        // count/4 만 지워진다. 인덱서 쓰기는 안전하다(MixProvider 의 주석 참고).
+        for (var i = 0; i < count; i++) buffer[offset + i] = 0f;
+        OnActivated();
+
+        if (_loggedNonFinite) return;
+        _loggedNonFinite = true;
+        App.LogError($"{GetType().Name} 이 NaN · 무한대를 출력해 상태를 리셋했습니다. (이 단계는 한 번만 기록합니다)");
     }
 
     protected abstract bool IsActive(DspSettings s);

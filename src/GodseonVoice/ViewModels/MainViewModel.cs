@@ -603,8 +603,11 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             Monitor.RefreshDevices();
             NotifyStatus();
 
-            // CABLE 장치가 새로 잡히면(설치 직후·재부팅 후) 엔진을 다시 띄운다.
-            if (_engine.Status == AudioEngineStatus.NoOutputDevice && _vbCable.IsInstalled) RestartEngine();
+            // CABLE 장치가 새로 잡히면(설치 직후·재부팅 후·제어판에서 다시 「사용」으로 되돌림) 엔진을 다시 띄운다.
+            // IsInstalled(Input·Output 둘 다)가 아니라 출력에 실제로 필요한 CABLE Input 만 본다 —
+            // 사용자가 Input 만 되살렸을 때도 복구되어야 한다.
+            if (_engine.Status == AudioEngineStatus.NoOutputDevice
+                && _devices.FindCableInput() is not null) RestartEngine();
         });
 
     private void OnMeterTick(object? sender, EventArgs e)

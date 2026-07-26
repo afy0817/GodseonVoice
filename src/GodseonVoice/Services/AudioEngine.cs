@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.Threading;
 using GodseonVoice.Audio;
 using GodseonVoice.Audio.Dsp;
@@ -95,6 +95,15 @@ public sealed class AudioEngine(AudioDeviceService devices) : IDisposable
 
     /// <summary>개별 앱 캡처가 불가능해 시스템 전체 루프백으로 대체했는지.</summary>
     public bool UsingSystemLoopbackFallback { get; private set; }
+
+    /// <summary>
+    /// 시스템 전체 루프백으로 잡고 있는 재생 장치 id(폴백 중이 아니면 null).
+    ///
+    /// 이 장치로는 모니터링을 내보내면 안 된다 — 모니터 출력이 그대로 루프백에 잡혀
+    /// 믹스로 되돌아오고, 그게 다시 모니터로 나가는 닫힌 루프가 된다.
+    /// 감쇠 요소가 없어 소리가 줄지 않고 계속 쌓이며, 엔진을 다시 시작해야 멎는다.
+    /// </summary>
+    private string? _systemLoopbackDeviceId;
 
     /// <summary>
     /// 프로세스 단위 캡처가 이 PC 에서 실패한다고 판명나 폴백으로 고정된 상태.
@@ -351,6 +360,11 @@ public sealed class AudioEngine(AudioDeviceService devices) : IDisposable
                 SetMonitoring(config.MonitorEnabled, config.MonitorDeviceId);
 
                 foreach (var s in _sources) s.Start();
+
+                AudioDiagnostics.Event(
+                    $"엔진 시작 · rate={SampleRate} buffer={config.Buffer} align={_alignLatency} " +
+                    $"sources=[{string.Join(", ", _sources.Select(s => s.Key))}]");
+                AudioDiagnostics.SetSnapshotProvider(DescribeForDiagnostics);
             }
             catch (Exception ex)
             {
@@ -393,15 +407,50 @@ public sealed class AudioEngine(AudioDeviceService devices) : IDisposable
         PushEffects();
     }
 
+    /// <summary>
+    /// 마이크로 쓸 캡처 장치를 고른다. CABLE Output 은 어떤 경로로도 고르지 않는다.
+    ///
+    /// 우리가 CABLE Input 으로 내보낸 소리는 CABLE Output 으로 그대로 되돌아온다.
+    /// 그걸 입력으로 잡으면 출력 → 입력 → 출력 의 완전한 디지털 피드백 루프가 되고,
+    /// 감쇠하는 구간이 없어서 소리가 줄지 않고 계속 쌓인다(엔진을 다시 시작할 때까지 커지기만 한다).
+    ///
+    /// VB-CABLE 을 설치하면 Windows 기본 녹음 장치가 CABLE Output 으로 바뀌는 일이 잦다.
+    /// 라우팅 목록은 CABLE Output 을 빼고 보여 주므로 그때 선택이 비고(MicDeviceId = null),
+    /// 예전에는 그대로 「기본 장치」로 떨어져 곧장 루프가 만들어졌다.
+    /// </summary>
+    private MMDevice? ResolveMicDevice(string? preferredId)
+    {
+        var preferred = devices.GetDevice(preferredId);
+        if (preferred is not null)
+        {
+            if (!AudioDeviceService.IsVirtualCable(preferred.FriendlyName)) return preferred;
+            preferred.Dispose();
+            App.LogError("선택된 마이크가 CABLE Output 이라 쓰지 않습니다(피드백 루프).");
+        }
+
+        var fallback = devices.GetDefaultDevice(DataFlow.Capture, Role.Communications);
+        if (fallback is not null)
+        {
+            if (!AudioDeviceService.IsVirtualCable(fallback.FriendlyName)) return fallback;
+            fallback.Dispose();
+            App.LogError("기본 녹음 장치가 CABLE Output 이라 다른 마이크를 찾습니다(피드백 루프).");
+        }
+
+        var other = devices.GetDevices(DataFlow.Capture, includeFormat: false)
+            .FirstOrDefault(d => !AudioDeviceService.IsVirtualCable(d.Name));
+        return other is null ? null : devices.GetDevice(other.Id);
+    }
+
     private void CreateMicSource(AudioEngineConfig config)
     {
-        using var device = devices.GetDevice(config.MicDeviceId)
-                           ?? devices.GetDefaultDevice(DataFlow.Capture, Role.Communications);
+        using var device = ResolveMicDevice(config.MicDeviceId);
         if (device is null)
         {
             App.LogError("마이크 장치를 찾을 수 없습니다.");
             return;
         }
+
+        AudioDiagnostics.Event($"마이크 캡처: \"{device.FriendlyName}\" fmt={device.AudioClient.MixFormat}");
 
         var capture = new WasapiCapture(device, useEventSync: true, audioBufferMillisecondsLength: 20);
         _mic = new CaptureSource("mic", capture, SampleRate, Channels)
@@ -410,12 +459,17 @@ public sealed class AudioEngine(AudioDeviceService devices) : IDisposable
             Included = config.MicIncluded,
             Muted = config.MicMuted,
         };
+        // 마이크 캡처가 죽으면 지금은 복구 경로가 없다 — 최소한 로그에는 남긴다
+        // (앱 소스는 Failed 를 폴백 판단에 쓰지만 마이크는 조용히 무음이 되는 게 문제였다).
+        _mic.Failed += (source, error) =>
+            AudioDiagnostics.Event($"마이크 캡처 중단: {error.Message}");
         _sources.Add(_mic);
     }
 
     private void CreateAppSources(AudioEngineConfig config)
     {
         UsingSystemLoopbackFallback = false;
+        _systemLoopbackDeviceId = null;
 
         var wanted = config.AppSources.Where(s => s.Included && s.ProcessId > 0).ToList();
 
@@ -457,9 +511,9 @@ public sealed class AudioEngine(AudioDeviceService devices) : IDisposable
     {
         using var defaultRender = devices.GetDefaultDevice(DataFlow.Render);
         if (defaultRender is null) return;
-        if (defaultRender.FriendlyName.Contains(AudioDeviceService.CableRenderName, StringComparison.OrdinalIgnoreCase))
+        if (AudioDeviceService.IsVirtualCable(defaultRender.FriendlyName))
         {
-            App.LogError("기본 재생 장치가 CABLE Input 이라 시스템 루프백 폴백을 건너뜁니다(피드백 루프).");
+            App.LogError("기본 재생 장치가 가상 케이블이라 시스템 루프백 폴백을 건너뜁니다(피드백 루프).");
             return;
         }
 
@@ -474,6 +528,8 @@ public sealed class AudioEngine(AudioDeviceService devices) : IDisposable
             };
             _sources.Add(source);
             UsingSystemLoopbackFallback = true;
+            _systemLoopbackDeviceId = defaultRender.ID;
+            AudioDiagnostics.Event($"시스템 루프백 폴백: \"{defaultRender.FriendlyName}\" 전체를 캡처");
         }
         catch (Exception ex)
         {
@@ -523,6 +579,7 @@ public sealed class AudioEngine(AudioDeviceService devices) : IDisposable
         if (cable is null)
         {
             // CABLE Input 이 없으면 무음 클럭으로 체인을 돌려 미터·모니터링만 살린다.
+            AudioDiagnostics.Event("출력: CABLE Input 없음 → 무음 클럭으로 구동(케이블로는 안 나감)");
             _clock = new SilentClock(_tap!, SampleRate, Channels);
             _clock.Start();
             SetStatus(AudioEngineStatus.NoOutputDevice, Loc.T("Str.Engine.CableMissing"));
@@ -532,16 +589,96 @@ public sealed class AudioEngine(AudioDeviceService devices) : IDisposable
         var device = devices.GetDevice(cable.Id);
         if (device is null)
         {
+            AudioDiagnostics.Event($"출력: \"{cable.Name}\" 을 열지 못함 → 무음 클럭으로 구동");
             _clock = new SilentClock(_tap!, SampleRate, Channels);
             _clock.Start();
             SetStatus(AudioEngineStatus.NoOutputDevice, Loc.T("Str.Engine.CableOpenFailed"));
             return;
         }
 
+        AudioDiagnostics.Event($"출력: \"{cable.Name}\" 로 송출 시작 (latency={latency}ms)");
         _output = new WasapiOut(device, AudioClientShareMode.Shared, useEventSync: true, latency);
+        _output.PlaybackStopped += OnOutputPlaybackStopped;
         _output.Init(_tap!);
         _output.Play();
         SetStatus(AudioEngineStatus.Running, Loc.T("Str.Shell.SendingToCable"));
+    }
+
+    /// <summary>출력 자동 복구 디바운스 — 장치가 반복적으로 죽어도 무한 재시작하지 않게 한다.</summary>
+    private DateTime _lastOutputRecovery = DateTime.MinValue;
+
+    /// <summary>
+    /// CABLE 출력(WasapiOut)이 멈췄을 때. 우리가 Stop/Dispose 한 경우는 예외가 없으므로 무시하고,
+    /// 예외로 죽었을 때(케이블 장치를 제어판에서 껐다 켜는 등)만 엔진을 다시 세운다.
+    /// 이걸 안 하면 상태는 「전송 중」인데 실제로는 아무것도 안 나가는 좀비가 된다.
+    /// NAudio 콜백 스레드에서 불리므로 락은 Task 안에서만 잡는다.
+    /// </summary>
+    private void OnOutputPlaybackStopped(object? sender, StoppedEventArgs e)
+    {
+        AudioDiagnostics.Event(e.Exception is null
+            ? "출력 정지(정상 종료)"
+            : $"출력이 예외로 정지: {e.Exception.Message}");
+        if (e.Exception is null) return;
+
+        App.LogError("CABLE 출력이 예외로 멈췄습니다. 엔진을 자동 재시작합니다.", e.Exception);
+        Task.Run(() =>
+        {
+            lock (_gate)
+            {
+                if (!ReferenceEquals(sender, _output)) return; // 이미 새 출력으로 교체됨
+                if ((DateTime.UtcNow - _lastOutputRecovery).TotalSeconds < 2) return;
+                _lastOutputRecovery = DateTime.UtcNow;
+                if (_config is { } config) StartInternal(config);
+            }
+            RaiseStatusChanged();
+        });
+    }
+
+    /// <summary>
+    /// 모니터링으로 쓸 재생 장치. CABLE Input 은 고르지 않는다 —
+    /// 최종 출력이 이미 그리로 가고 있어서 같은 소리가 두 번 겹쳐 들어가고,
+    /// 마이크가 CABLE Output 으로 잡혀 있으면 루프를 한 번 더 만든다.
+    /// 라우팅·도크의 목록도 CABLE Input 을 빼고 보여 주므로 선택이 비어 있을 수 있다.
+    /// </summary>
+    private MMDevice? ResolveMonitorDevice(string? preferredId)
+    {
+        var preferred = devices.GetDevice(preferredId);
+        if (preferred is not null)
+        {
+            if (CanMonitorTo(preferred)) return preferred;
+            preferred.Dispose();
+        }
+
+        var fallback = devices.GetDefaultDevice(DataFlow.Render);
+        if (fallback is not null)
+        {
+            if (CanMonitorTo(fallback)) return fallback;
+            fallback.Dispose();
+        }
+
+        var other = devices.GetDevices(DataFlow.Render, includeFormat: false)
+            .FirstOrDefault(d => !AudioDeviceService.IsVirtualCable(d.Name) && d.Id != _systemLoopbackDeviceId);
+        return other is null ? null : devices.GetDevice(other.Id);
+    }
+
+    /// <summary>이 재생 장치로 모니터링을 내보내도 루프가 안 생기는지.</summary>
+    private bool CanMonitorTo(MMDevice device)
+    {
+        if (AudioDeviceService.IsVirtualCable(device.FriendlyName))
+        {
+            App.LogError($"모니터링 대상이 가상 케이블이라 쓰지 않습니다: {device.FriendlyName}");
+            return false;
+        }
+
+        // 시스템 전체 루프백으로 이 장치를 잡고 있는 중이라면, 여기로 모니터링을 내보내는 순간
+        // 모니터 출력 → 루프백 캡처 → 믹스 → 모니터 출력 의 닫힌 루프가 된다.
+        if (_systemLoopbackDeviceId is not null && device.ID == _systemLoopbackDeviceId)
+        {
+            App.LogError($"이 장치를 시스템 루프백으로 캡처 중이라 모니터링하지 않습니다: {device.FriendlyName}");
+            return false;
+        }
+
+        return true;
     }
 
     private void SetMonitoring(bool enabled, string? deviceId)
@@ -569,7 +706,7 @@ public sealed class AudioEngine(AudioDeviceService devices) : IDisposable
 
         try
         {
-            var device = devices.GetDevice(deviceId) ?? devices.GetDefaultDevice(DataFlow.Render);
+            var device = ResolveMonitorDevice(deviceId);
             if (device is null) return;
 
             _monitorBuffer = new BufferedWaveProvider(
@@ -580,7 +717,11 @@ public sealed class AudioEngine(AudioDeviceService devices) : IDisposable
                 ReadFully = true,
             };
 
+            AudioDiagnostics.Event($"모니터링 열림: \"{device.FriendlyName}\"");
             _monitorOut = new WasapiOut(device, AudioClientShareMode.Shared, true, 30);
+            _monitorOut.PlaybackStopped += (_, stopped) => AudioDiagnostics.Event(stopped.Exception is null
+                ? "모니터링 정지(정상 종료)"
+                : $"모니터링이 예외로 정지: {stopped.Exception.Message}");
             _monitorOut.Init(_monitorBuffer);
             _monitorOut.Play();
             _monitorDeviceId = deviceId;
@@ -606,8 +747,26 @@ public sealed class AudioEngine(AudioDeviceService devices) : IDisposable
         _monitorDeviceId = null;
     }
 
+    /// <summary>진단 로그의 매 스냅샷 줄에 붙는 엔진 상태 요약. 진단 쓰기 스레드에서 호출된다.</summary>
+    private string DescribeForDiagnostics()
+    {
+        lock (_gate)
+        {
+            var output = _output is not null ? "cable" : _clock is not null ? "silent-clock" : "none";
+            var monitor = _monitorOut is null
+                ? "off"
+                : $"on({(int)(_monitorBuffer?.BufferedDuration.TotalMilliseconds ?? 0)}ms)";
+            var sources = string.Join(" ", _sources.Select(s =>
+                $"{s.Key}[inc={(s.Included ? 1 : 0)} mute={(s.Muted ? 1 : 0)} vol={s.Volume:0.00} " +
+                $"run={(s.IsRunning ? 1 : 0)} buf={(int)s.BufferedMs}ms]"));
+            return $"{Status} out={output} mon={monitor} {sources}";
+        }
+    }
+
     private void StopInternal()
     {
+        AudioDiagnostics.SetSnapshotProvider(null);
+
         _clock?.Dispose();
         _clock = null;
 
@@ -620,6 +779,7 @@ public sealed class AudioEngine(AudioDeviceService devices) : IDisposable
         foreach (var s in _sources) s.Dispose();
         _sources.Clear();
         _mic = null;
+        _systemLoopbackDeviceId = null;
 
         Volatile.Write(ref _chains, []);
         _mixer = null;
@@ -668,6 +828,7 @@ public sealed class AudioEngine(AudioDeviceService devices) : IDisposable
             var buffer = new float[blockSamples];
             var sw = Stopwatch.StartNew();
             long produced = 0;
+            var failures = 0;
 
             while (!_cts.IsCancellationRequested)
             {
@@ -675,11 +836,30 @@ public sealed class AudioEngine(AudioDeviceService devices) : IDisposable
                 var wait = (int)(due - sw.Elapsed.TotalMilliseconds);
                 if (wait > 1) Thread.Sleep(Math.Min(wait, 50));
 
-                try { source.Read(buffer, 0, blockSamples); }
+                try
+                {
+                    source.Read(buffer, 0, blockSamples);
+                    failures = 0;
+                }
                 catch (Exception ex)
                 {
-                    App.LogError("무음 클럭에서 예외", ex);
-                    return;
+                    // 이 스레드는 출력 장치가 없을 때 체인을 당기는 유일한 소비자다.
+                    // 여기서 죽으면 미터·모니터링이 통째로 얼어붙으므로,
+                    // 파라미터 교체와 겹친 일시 예외로 보고 잠시 쉬었다가 계속 돈다.
+                    failures++;
+                    if (failures == 1)
+                    {
+                        App.LogError("무음 클럭에서 예외 — 계속 재시도합니다.", ex);
+                        AudioDiagnostics.Event($"무음 클럭 예외: {ex.Message}");
+                    }
+                    if (failures >= 100)
+                    {
+                        App.LogError("무음 클럭이 반복 실패해 중단합니다.", ex);
+                        AudioDiagnostics.Event("무음 클럭 중단(반복 실패)");
+                        return;
+                    }
+                    Thread.Sleep(50);
+                    continue;
                 }
                 produced += blockSamples;
             }

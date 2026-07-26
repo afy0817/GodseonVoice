@@ -205,18 +205,21 @@ public sealed class RoutingViewModel : ObservableObject
         MicDevices.Clear();
         foreach (var d in _devices.GetDevices(DataFlow.Capture))
         {
-            // CABLE Output 을 우리 입력으로 고르면 루프가 생긴다.
-            if (d.Name.Contains(AudioDeviceService.CableCaptureName, StringComparison.OrdinalIgnoreCase)) continue;
+            // 가상 케이블을 우리 입력으로 고르면 루프가 생긴다.
+            // 「CABLE Output」 뿐 아니라 같은 케이블의 다른 엔드포인트(CABLE Out 16ch 등)도 전부 뺀다.
+            if (AudioDeviceService.IsVirtualCable(d.Name)) continue;
             MicDevices.Add(d);
         }
 
         var match = MicDevices.FirstOrDefault(d => d.Id == current);
         if (match is null)
         {
+            // 기본 장치가 CABLE Output 이면 위에서 걸러져 목록에 없다. 그때 선택을 비워 두면
+            // 엔진이 「기본 장치」로 떨어져 CABLE Output 을 잡고 피드백 루프가 생기므로,
+            // 실제로 쓸 수 있는 첫 마이크로라도 반드시 채운다.
             using var fallback = _devices.GetDefaultDevice(DataFlow.Capture, Role.Communications);
-            match = fallback is not null
-                ? MicDevices.FirstOrDefault(d => d.Id == fallback.ID)
-                : MicDevices.FirstOrDefault();
+            match = (fallback is not null ? MicDevices.FirstOrDefault(d => d.Id == fallback.ID) : null)
+                    ?? MicDevices.FirstOrDefault();
         }
 
         _selectedMic = match;

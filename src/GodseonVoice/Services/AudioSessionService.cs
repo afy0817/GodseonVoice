@@ -37,8 +37,9 @@ public sealed class AudioSessionService(AudioDeviceService devices)
         // 여기서는 장치 이름·ID 만 쓰므로 MixFormat 조회(장치마다 IAudioClient 활성화)는 건너뛴다.
         foreach (var info in devices.GetDevices(DataFlow.Render, includeFormat: false))
         {
-            // 우리가 출력하는 CABLE Input 의 세션은 우리 자신이므로 건너뛴다.
-            if (info.Name.Contains(AudioDeviceService.CableRenderName, StringComparison.OrdinalIgnoreCase))
+            // 가상 케이블에 붙은 세션은 우리가 내보낸 소리(또는 그 케이블을 쓰는 다른 앱)라 건너뛴다.
+            // CABLE Input 뿐 아니라 같은 케이블의 다른 엔드포인트(CABLE In 16ch 등)도 마찬가지다.
+            if (AudioDeviceService.IsVirtualCable(info.Name))
                 continue;
 
             using var device = devices.GetDevice(info.Id);

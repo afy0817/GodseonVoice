@@ -198,10 +198,15 @@
             </Border>
         </Grid>
 
-        <!-- ══ 프리셋 불러오기 확인 (폭 430) ═══════════════════════════════ -->
+        <!-- ══ 프리셋 불러오기 확인 (폭 470) ═══════════════════════════════
+             스펙은 430 이지만 그 폭으로는 버튼 3개가 한 줄에 안 들어간다.
+             필요 402 (취소 60 + 8 · 저장 후 불러오기 154 + 8 · 저장하지 않고 불러오기 172) vs
+             가용 382 (430 − 좌우 패딩 24) — 20 부족해서 마지막 버튼이 둘째 줄로 밀렸다.
+             목업도 flex-wrap 이라 같은 증상이 난다(한글 라벨 길이를 못 본 스펙 쪽 문제).
+             라벨·버튼 스타일은 스펙 그대로 두고 폭만 470(가용 422)으로 넓혀 한 줄에 맞춘다. -->
         <Grid Background="{DynamicResource MdScrimSoftBrush}"
               Visibility="{Binding LoadDialogOpen, Converter={StaticResource BoolToVis}}">
-            <Border Style="{StaticResource DialogCard}" Width="430">
+            <Border Style="{StaticResource DialogCard}" Width="470">
                 <StackPanel>
                     <c:Icon Glyph="download" FontSize="24" Foreground="{DynamicResource MdAccentBrush}" />
                     <TextBlock Text="{DynamicResource Str.Dialog.LoadTitle}" Margin="0,12,0,0"
@@ -215,7 +220,8 @@
                         <StackPanel Orientation="Horizontal">
                             <c:Icon Glyph="warning" FontSize="18" VerticalAlignment="Top"
                                     Foreground="{DynamicResource MdErrorBrush}" />
-                            <TextBlock Margin="10,0,0,0" MaxWidth="330" FontSize="12" LineHeight="19"
+                            <!-- 다이얼로그 폭 470 − 카드 패딩 48 − 배너 패딩 28 − 아이콘 18 − 여백 10 = 366 -->
+                            <TextBlock Margin="10,0,0,0" MaxWidth="366" FontSize="12" LineHeight="19"
                                        TextWrapping="Wrap"
                                        Foreground="{DynamicResource MdErrorBrush}"
                                        Text="{DynamicResource Str.Dialog.LoadWarn}" />

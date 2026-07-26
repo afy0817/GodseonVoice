@@ -333,7 +333,8 @@
         <!-- ══ 라우팅 팝업 ══════════════════════════════════════════════ -->
         <Grid Grid.Row="0" Grid.RowSpan="5" Panel.ZIndex="50"
               Visibility="{Binding Routing.IsOpen, Converter={StaticResource BoolToVis}}">
-            <Border Background="Transparent">
+            <!-- 다이얼로그와 같은 dim 배경. 누르면 닫힌다. -->
+            <Border Background="{DynamicResource MdScrimSoftBrush}">
                 <Border.InputBindings>
                     <MouseBinding MouseAction="LeftClick" Command="{Binding Routing.CloseCommand}" />
                 </Border.InputBindings>
@@ -346,7 +347,8 @@
         <!-- ══ 프리셋 팝업 ══════════════════════════════════════════════ -->
         <Grid Grid.Row="0" Grid.RowSpan="5" Panel.ZIndex="50"
               Visibility="{Binding Presets.IsOpen, Converter={StaticResource BoolToVis}}">
-            <Border Background="Transparent">
+            <!-- 다이얼로그와 같은 dim 배경. 누르면 닫힌다. -->
+            <Border Background="{DynamicResource MdScrimSoftBrush}">
                 <Border.InputBindings>
                     <MouseBinding MouseAction="LeftClick" Command="{Binding Presets.CloseCommand}" />
                 </Border.InputBindings>

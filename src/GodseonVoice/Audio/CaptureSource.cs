@@ -25,10 +25,13 @@ public sealed class CaptureSource : IDisposable
     private volatile bool _running;
     private float _peak;
 
+    private readonly string _slotPost;
+
     public CaptureSource(string key, IWaveIn capture, int targetSampleRate, int targetChannels)
     {
         Key = key;
         _capture = capture;
+        _slotPost = "post:" + key;
 
         _buffer = new BufferedWaveProvider(capture.WaveFormat)
         {
@@ -38,10 +41,13 @@ public sealed class CaptureSource : IDisposable
         };
 
         ISampleProvider p = _buffer.ToSampleProvider();
+        // 진단 프로브: cap = 장치 원본(포맷 변환 직후), in = 리샘플·채널 변환 뒤(이펙트 전).
+        if (AudioDiagnostics.Enabled) p = new MeterProbeProvider(p, "cap:" + key);
         if (p.WaveFormat.Channels > 2) p = new MultiChannelToStereoProvider(p);
         if (p.WaveFormat.SampleRate != targetSampleRate) p = new WdlResamplingSampleProvider(p, targetSampleRate);
         if (p.WaveFormat.Channels == 1 && targetChannels == 2) p = new MonoToStereoSampleProvider(p);
         else if (p.WaveFormat.Channels == 2 && targetChannels == 1) p = new StereoToMonoSampleProvider(p);
+        if (AudioDiagnostics.Enabled) p = new MeterProbeProvider(p, "in:" + key);
         _pipeline = p;
         Input = new InputProvider(this);
 
@@ -143,6 +149,12 @@ public sealed class CaptureSource : IDisposable
 
         var read = (Effects ?? Input).Read(_scratch, 0, count);
         if (read <= 0) return;
+
+        // 진단: 이펙트 체인 + 지연 보정을 거친 뒤, 볼륨을 곱하기 전.
+        // 체크가 풀렸거나 뮤트된 소스도 기록한다 — 믹스에 안 들어가는 소스가
+        // 신호를 들고 있는지(유령 소스) 보는 것이 목적이라서다.
+        if (AudioDiagnostics.Enabled) AudioDiagnostics.Report(_slotPost, _scratch, 0, read);
+
         if (!Included || Muted) return;
 
         var gain = Volume;
@@ -175,15 +187,20 @@ public sealed class CaptureSource : IDisposable
             return;
         }
 
+        // 드라이버가 비정상 샘플을 주는 경우가 있다. ∞ 를 한 번 담으면 아래 감쇠식으로는
+        // 되돌아오지 못해 미터가 굳으므로 여기서 걸러 낸다(신호 자체는 이펙트 단계와 출력 탭이 정리한다).
         var peak = 0f;
         for (var i = 0; i < read; i++)
         {
             var a = Math.Abs(buffer[offset + i]);
-            if (a > peak) peak = a;
+            if (float.IsFinite(a) && a > peak) peak = a;
         }
         // 미터는 살짝 감쇠시켜 깜빡임을 줄인다(피크 홀드는 상위에서 처리).
         _peak = peak > _peak ? peak : _peak * 0.7f + peak * 0.3f;
     }
+
+    /// <summary>진단용 — 캡처 링 버퍼에 쌓여 있는 길이(ms). 쓰기 스레드에서 읽는다.</summary>
+    public double BufferedMs => _buffer.BufferedDuration.TotalMilliseconds;
 
     /// <summary>링 버퍼가 너무 길어지면 오래된 샘플을 버려 지연을 되돌린다.</summary>
     private void TrimLatency()
@@ -195,6 +212,8 @@ public sealed class CaptureSource : IDisposable
         var format = _pipeline.WaveFormat;
         var samplesToDrop = (int)(excessMs * 0.001 * format.SampleRate) * format.Channels;
         if (samplesToDrop <= 0) return;
+
+        AudioDiagnostics.Count("trim:" + Key, samplesToDrop);
 
         if (_trash.Length < 4096) _trash = new float[4096];
         while (samplesToDrop > 0)

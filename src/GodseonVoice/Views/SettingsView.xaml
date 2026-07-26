@@ -9,6 +9,32 @@
         <Style x:Key="SectionLabel" TargetType="TextBlock" BasedOn="{StaticResource CaptionText}">
             <Setter Property="Foreground" Value="{DynamicResource MdOnVariantBrush}" />
         </Style>
+
+        <!-- FAQ 질문 줄 — 질문이 길면 두 줄로 접히므로 높이를 고정하지 않는다.
+             M3ButtonTemplate 은 내용을 가운데로 모으기 때문에 여기서만 따로 그린다. -->
+        <Style x:Key="FaqQuestionButton" TargetType="Button">
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FontFamily" Value="{DynamicResource AppFont}" />
+            <Setter Property="Foreground" Value="{DynamicResource MdOnSurfaceBrush}" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="SnapsToDevicePixels" Value="True" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="Transparent" CornerRadius="12"
+                                Padding="14,12" SnapsToDevicePixels="True">
+                            <ContentPresenter HorizontalAlignment="Stretch" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background"
+                                        Value="{DynamicResource MdSurfaceHighBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
     </UserControl.Resources>
 
     <Grid>
@@ -609,6 +635,146 @@
                                 </StackPanel>
                             </Button>
                         </Grid>
+                    </StackPanel>
+                </Border>
+
+                <!-- ══ 자주 묻는 질문 ═══════════════════════════════════════ -->
+                <Border Style="{StaticResource SettingsCardBorder}" VerticalAlignment="Top"
+                        MinWidth="360" MaxWidth="640" HorizontalAlignment="Left"
+                        Visibility="{Binding IsFaqTab, Converter={StaticResource BoolToVis}}">
+                    <StackPanel DataContext="{Binding Faq}">
+                        <StackPanel Orientation="Horizontal">
+                            <c:Icon Glyph="help" FontSize="20" Foreground="{DynamicResource MdAccentBrush}" />
+                            <TextBlock Text="{DynamicResource Str.Faq.Card}" Margin="10,0,0,0"
+                                       Style="{StaticResource CardTitleText}" />
+                        </StackPanel>
+
+                        <TextBlock Text="{DynamicResource Str.Faq.Intro}" Margin="0,10,0,0"
+                                   TextWrapping="Wrap" Style="{StaticResource CaptionSmallText}" />
+
+                        <!-- 기본 장치 안내 — VB-CABLE 설치 뒤 들어오는 문의의 대부분이 여기서 끝난다 -->
+                        <Border Margin="0,16,0,0" CornerRadius="12" Padding="14"
+                                Background="{DynamicResource MdAccentContBrush}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <c:Icon Glyph="warning" FontSize="20" VerticalAlignment="Top"
+                                        Foreground="{DynamicResource MdOnAccentContBrush}" />
+                                <StackPanel Grid.Column="1" Margin="10,0,0,0">
+                                    <TextBlock Text="{DynamicResource Str.Faq.DeviceTitle}" FontSize="13"
+                                               FontWeight="Medium" TextWrapping="Wrap"
+                                               Foreground="{DynamicResource MdOnAccentContBrush}" />
+                                    <TextBlock Text="{DynamicResource Str.Faq.DeviceBody}" Margin="0,8,0,0"
+                                               FontSize="12" LineHeight="19" TextWrapping="Wrap"
+                                               LineStackingStrategy="BlockLineHeight"
+                                               Foreground="{DynamicResource MdOnAccentContBrush}" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+
+                        <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                            <Button Style="{StaticResource TonalButton}" Height="38" Padding="14,0"
+                                    inf:Corner.Radius="19" FontSize="12"
+                                    AutomationProperties.Name="{DynamicResource Str.Faq.OpenSoundSettings}"
+                                    Command="{Binding OpenSoundSettingsCommand}">
+                                <StackPanel Orientation="Horizontal">
+                                    <c:Icon Glyph="volume_up" FontSize="16" />
+                                    <TextBlock Text="{DynamicResource Str.Faq.OpenSoundSettings}" Margin="6,0,0,0" />
+                                </StackPanel>
+                            </Button>
+                            <Button Style="{StaticResource OutlinedButtonOnSurface}" Height="38" Padding="14,0"
+                                    inf:Corner.Radius="19" FontSize="12" Margin="8,0,0,0"
+                                    AutomationProperties.Name="{DynamicResource Str.Faq.OpenSoundPanel}"
+                                    Command="{Binding OpenSoundPanelCommand}">
+                                <StackPanel Orientation="Horizontal">
+                                    <c:Icon Glyph="open_in_new" FontSize="16" />
+                                    <TextBlock Text="{DynamicResource Str.Faq.OpenSoundPanel}" Margin="6,0,0,0" />
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+
+                        <!-- 질문 목록 — 눌러서 답을 펼친다 -->
+                        <ItemsControl ItemsSource="{Binding Groups}" Margin="0,8,0,0" Focusable="False">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel>
+                                        <Border Style="{StaticResource Divider}" Margin="0,16,0,0" />
+                                        <TextBlock Text="{Binding Title}" Margin="0,16,0,0"
+                                                   Style="{StaticResource SectionLabel}" />
+
+                                        <ItemsControl ItemsSource="{Binding Items}" Margin="-14,6,-14,0"
+                                                      Focusable="False">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Border CornerRadius="12">
+                                                        <Border.Style>
+                                                            <Style TargetType="Border">
+                                                                <Setter Property="Background" Value="Transparent" />
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding IsOpen}" Value="True">
+                                                                        <Setter Property="Background"
+                                                                            Value="{DynamicResource MdSurfaceHighBrush}" />
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </Border.Style>
+                                                        <StackPanel>
+                                                            <Button Style="{StaticResource FaqQuestionButton}"
+                                                                    AutomationProperties.Name="{Binding Question}"
+                                                                    Command="{Binding ToggleCommand}">
+                                                                <Grid>
+                                                                    <Grid.ColumnDefinitions>
+                                                                        <ColumnDefinition Width="*" />
+                                                                        <ColumnDefinition Width="Auto" />
+                                                                    </Grid.ColumnDefinitions>
+                                                                    <TextBlock Text="{Binding Question}" FontSize="13"
+                                                                               TextWrapping="Wrap" Margin="0,0,10,0"
+                                                                               LineHeight="20"
+                                                                               LineStackingStrategy="BlockLineHeight" />
+                                                                    <c:Icon Grid.Column="1" Glyph="{Binding ToggleGlyph}"
+                                                                            FontSize="20" VerticalAlignment="Center"
+                                                                            Foreground="{DynamicResource MdOnVariantBrush}" />
+                                                                </Grid>
+                                                            </Button>
+
+                                                            <ItemsControl ItemsSource="{Binding Lines}"
+                                                                          Margin="14,0,14,14" Focusable="False"
+                                                                          Visibility="{Binding IsOpen,
+                                                                              Converter={StaticResource BoolToVis}}">
+                                                                <ItemsControl.ItemTemplate>
+                                                                    <DataTemplate>
+                                                                        <Grid Margin="{Binding Margin}">
+                                                                            <Grid.ColumnDefinitions>
+                                                                                <ColumnDefinition Width="Auto" />
+                                                                                <ColumnDefinition Width="*" />
+                                                                            </Grid.ColumnDefinitions>
+                                                                            <TextBlock Text="{Binding Marker}"
+                                                                                       MinWidth="20" FontSize="12.5"
+                                                                                       LineHeight="20"
+                                                                                       LineStackingStrategy="BlockLineHeight"
+                                                                                       Foreground="{DynamicResource MdOnVariantBrush}"
+                                                                                       Visibility="{Binding Marker,
+                                                                                           Converter={StaticResource StringToVis}}" />
+                                                                            <TextBlock Grid.Column="1" Text="{Binding Text}"
+                                                                                       FontSize="12.5" TextWrapping="Wrap"
+                                                                                       LineHeight="20"
+                                                                                       LineStackingStrategy="BlockLineHeight"
+                                                                                       Foreground="{DynamicResource MdOnVariantBrush}" />
+                                                                        </Grid>
+                                                                    </DataTemplate>
+                                                                </ItemsControl.ItemTemplate>
+                                                            </ItemsControl>
+                                                        </StackPanel>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
                     </StackPanel>
                 </Border>
 

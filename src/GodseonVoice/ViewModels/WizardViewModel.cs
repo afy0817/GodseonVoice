@@ -320,7 +320,7 @@ public sealed class WizardViewModel : ObservableObject
     {
         Mics.Clear();
         var devices = _devices.GetDevices(DataFlow.Capture)
-            .Where(d => !d.Name.Contains(AudioDeviceService.CableCaptureName, StringComparison.OrdinalIgnoreCase))
+            .Where(d => !AudioDeviceService.IsVirtualCable(d.Name))
             .ToList();
 
         var selectedId = _settings.Session.MicDeviceId;

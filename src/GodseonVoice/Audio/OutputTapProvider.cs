@@ -33,13 +33,32 @@ public sealed class OutputTapProvider(ISampleProvider source) : ISampleProvider
         var read = source.Read(buffer, offset, count);
         if (read <= 0) return read;
 
+        // 최종 안전망. 여기까지 온 NaN · ±∞ 는 장치로 내보내지 않고 무음으로 바꾼다.
+        // 피크에 ∞ 가 한 번 들어가면 아래 감쇠식(∞ > ∞ = false, ∞*0.75 = ∞)으로는 영영 못 내려와
+        // 미터가 가득 찬 채로 굳는다 — 엔진을 다시 시작하기 전까지.
         var peak = 0f;
+        var fixedCount = 0;
         for (var i = 0; i < read; i++)
         {
-            var a = Math.Abs(buffer[offset + i]);
+            var v = buffer[offset + i];
+            if (!float.IsFinite(v))
+            {
+                v = 0;
+                buffer[offset + i] = 0;
+                fixedCount++;
+            }
+
+            var a = Math.Abs(v);
             if (a > peak) peak = a;
         }
         _peak = peak > _peak ? peak : _peak * 0.75f + peak * 0.25f;
+
+        // 진단: 장치로 나가는 최종 값.
+        if (AudioDiagnostics.Enabled)
+        {
+            AudioDiagnostics.Peak("out", peak);
+            if (fixedCount > 0) AudioDiagnostics.Count("out.nanFixed", fixedCount);
+        }
 
         if (peak >= 0.999f) _clipHoldFrames = WaveFormat.SampleRate * 3 / 2;
         else if (_clipHoldFrames > 0) _clipHoldFrames = Math.Max(0, _clipHoldFrames - read / WaveFormat.Channels);

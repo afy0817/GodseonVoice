@@ -124,13 +124,17 @@
                                 </Button.Style>
 
                                 <StackPanel>
+                                    <!-- 점·이름·단축키 배지는 좌측에 붙이고 「적용」만 우측 끝으로 보낸다. -->
                                     <Grid>
                                         <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="Auto" />
                                             <ColumnDefinition Width="Auto" />
                                             <ColumnDefinition Width="*" />
                                             <ColumnDefinition Width="Auto" />
                                         </Grid.ColumnDefinitions>
-                                        <Border Width="10" Height="10" CornerRadius="5">
+                                        <Border Width="10" Height="10" CornerRadius="5"
+                                                VerticalAlignment="Center">
                                             <Border.Style>
                                                 <Style TargetType="Border">
                                                     <Setter Property="Background"
@@ -155,8 +159,10 @@
                                                 </Style>
                                             </Border.Style>
                                         </Border>
-                                        <TextBlock Grid.Column="1" Text="{Binding Name}" Margin="10,0,8,0"
-                                                   FontSize="14" FontWeight="Medium"
+                                        <!-- 이름이 길면 배지·적용 버튼을 밀어내지 않게 여기서 자른다
+                                             (탭 바의 프리셋 버튼도 같은 방식 · MaxWidth). -->
+                                        <TextBlock Grid.Column="1" Text="{Binding Name}" Margin="10,0,0,0"
+                                                   FontSize="14" FontWeight="Medium" MaxWidth="190"
                                                    TextTrimming="CharacterEllipsis"
                                                    HorizontalAlignment="Left">
                                             <TextBlock.Style>
@@ -174,11 +180,22 @@
                                             </TextBlock.Style>
                                         </TextBlock>
                                         <Border Grid.Column="2" CornerRadius="6" Padding="8,2"
+                                                Margin="8,0,0,0" VerticalAlignment="Center"
                                                 Background="{DynamicResource MdSurfaceHighBrush}">
                                             <TextBlock Text="{Binding HotkeyDisplay}"
                                                        Style="{StaticResource MonoSmallText}"
                                                        Foreground="{DynamicResource MdOnVariantBrush}" />
                                         </Border>
+
+                                        <!-- 행 안의 「적용」. 바깥 버튼(=선택)보다 먼저 클릭을 가져간다.
+                                             radius 는 높이의 절반이어야 알약이 된다(기본 20을 두면 타원으로 찌그러진다). -->
+                                        <Button Grid.Column="4" Margin="8,0,0,0" Height="28" Padding="12,0"
+                                                Style="{StaticResource FilledButton}" FontSize="12"
+                                                inf:Corner.Radius="14" VerticalAlignment="Center"
+                                                Content="{DynamicResource Str.Preset.Apply}"
+                                                Command="{Binding DataContext.ApplyCommand,
+                                                    RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                CommandParameter="{Binding}" />
                                     </Grid>
                                     <TextBlock Text="{Binding Summary}" Margin="0,8,0,0"
                                                Style="{StaticResource CaptionSmallText}"

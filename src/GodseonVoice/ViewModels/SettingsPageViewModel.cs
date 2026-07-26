@@ -148,6 +148,7 @@ public sealed class SettingsPageViewModel : ObservableObject
             new SettingsTabViewModel("hotkeys", "Str.Settings.TabHotkeys", "keyboard_command_key", SelectTab),
             new SettingsTabViewModel("appearance", "Str.Settings.TabAppearance", "palette", SelectTab),
             new SettingsTabViewModel("backup", "Str.Settings.TabBackup", "swap_vert", SelectTab),
+            new SettingsTabViewModel("faq", "Str.Settings.TabFaq", "help", SelectTab),
             new SettingsTabViewModel("about", "Str.Settings.TabAbout", "info", SelectTab),
         ];
         Tabs[0].SetSelectedSilently(true);
@@ -235,6 +236,9 @@ public sealed class SettingsPageViewModel : ObservableObject
     public ObservableCollection<SettingsTabViewModel> Tabs { get; }
     public ObservableCollection<HotkeyRowViewModel> Hotkeys { get; }
     public ObservableCollection<AccentSwatchViewModel> Accents { get; }
+
+    /// <summary>「자주 묻는 질문」 탭. 문구만 들어 있어 설정 상태와 무관하다.</summary>
+    public FaqViewModel Faq { get; } = new();
 
     public RelayCommand RestartEngineCommand { get; }
     public RelayCommand RunWizardCommand { get; }
@@ -354,6 +358,7 @@ public sealed class SettingsPageViewModel : ObservableObject
             OnPropertyChanged(nameof(IsHotkeysTab));
             OnPropertyChanged(nameof(IsAppearanceTab));
             OnPropertyChanged(nameof(IsBackupTab));
+            OnPropertyChanged(nameof(IsFaqTab));
             OnPropertyChanged(nameof(IsAboutTab));
         }
     }
@@ -363,6 +368,7 @@ public sealed class SettingsPageViewModel : ObservableObject
     public bool IsHotkeysTab => _selectedTab == "hotkeys";
     public bool IsAppearanceTab => _selectedTab == "appearance";
     public bool IsBackupTab => _selectedTab == "backup";
+    public bool IsFaqTab => _selectedTab == "faq";
     public bool IsAboutTab => _selectedTab == "about";
 
     private void SelectTab(SettingsTabViewModel tab)

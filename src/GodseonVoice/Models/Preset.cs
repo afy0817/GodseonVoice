@@ -33,10 +33,27 @@ public sealed class Preset
     };
 
     /// <summary>
-    /// 처음 실행했을 때의 프리셋 목록 — <b>비어 있다.</b>
-    /// 미리 만들어 둔 프리셋을 넣으면 사용자가 지우는 것부터 해야 하고, 각 프리셋이
-    /// 어떤 이펙트를 켜 두었는지 알기 어려워 오히려 헷갈린다.
-    /// 직접 조절해 보고 마음에 드는 조합을 저장하는 편이 낫다.
+    /// 처음 실행했을 때 들어 있는 프리셋 2개.
+    ///
+    /// 프리셋이 하나도 없으면 「프리셋이 뭘 하는 건지」 감이 안 잡히므로, 바로 눌러 볼 수 있는
+    /// 대표 조합만 둘 남긴다. 어떤 카드가 켜지는지는 목록의 요약 줄에 그대로 보인다.
+    /// 이미 쓰던 사용자에게는 주입되지 않는다 — 설정 파일에 프리셋 항목이 있으면 그쪽이 쓰인다.
     /// </summary>
-    public static List<Preset> CreateBuiltIns() => [];
+    public static List<Preset> CreateBuiltIns() =>
+    [
+        new()
+        {
+            Id = "echo",
+            Name = "에코",
+            Color = PresetColor.Accent,
+            State = EffectState.CreateDefault("echo", "autotune", "comp", "limiter"),
+        },
+        new()
+        {
+            Id = "clean",
+            Name = "방송용 클린",
+            Color = PresetColor.Ok,
+            State = EffectState.CreateDefault("gate", "comp", "limiter", "eq"),
+        },
+    ];
 }

@@ -163,8 +163,11 @@ public sealed class PitchStageEffect : EffectProvider
         }
 
         // 완전 wet 이 확정된 구간에서는 복사도 믹스도 하지 않는다(예전 코드와 같은 경로).
+        // Array.Copy 금지 — 이 버퍼는 NAudio WaveBuffer(런타임 타입 byte[])일 수 있어
+        // byte[] → float[] 복사로 ArrayTypeMismatchException 이 난다(MixProvider 주석 참고).
         var steady = wantWet && _primed >= PrimeFrames && _fadePos == _fadeFrames;
-        if (!steady) Array.Copy(buffer, offset, _dry, 0, samples);
+        if (!steady)
+            for (var i = 0; i < samples; i++) _dry[i] = buffer[offset + i];
 
         for (var c = 0; c < ch; c++)
             _vocoders[c].Process(buffer, offset, frames, ch, c, pitchRatio, formantRatio, SampleRate);

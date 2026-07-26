@@ -124,18 +124,20 @@ public sealed class MonitorViewModel : ObservableObject
             Devices.Clear();
             foreach (var d in _devices.GetDevices(DataFlow.Render))
             {
-                // CABLE Input 으로 모니터링하면 자기 출력을 다시 듣는 셈이라 제외한다.
-                if (d.Name.Contains(AudioDeviceService.CableRenderName, StringComparison.OrdinalIgnoreCase)) continue;
+                // 가상 케이블로 모니터링하면 자기 출력을 케이블에 한 번 더 밀어 넣는 셈이라 제외한다
+                // (CABLE Input 뿐 아니라 CABLE In 16ch 처럼 같은 케이블의 다른 엔드포인트도 전부).
+                if (AudioDeviceService.IsVirtualCable(d.Name)) continue;
                 Devices.Add(d);
             }
 
             var match = Devices.FirstOrDefault(d => d.Id == current);
             if (match is null)
             {
+                // 기본 재생 장치가 CABLE Input 이면 위에서 걸러져 목록에 없다.
+                // 그대로 비워 두면 모니터링을 켜도 아무 장치가 안 잡혀 무음이 된다.
                 using var fallback = _devices.GetDefaultDevice(DataFlow.Render);
-                match = fallback is not null
-                    ? Devices.FirstOrDefault(d => d.Id == fallback.ID)
-                    : Devices.FirstOrDefault();
+                match = (fallback is not null ? Devices.FirstOrDefault(d => d.Id == fallback.ID) : null)
+                        ?? Devices.FirstOrDefault();
             }
             _selectedDevice = match;
             _settings.Session.MonitorDeviceId = match?.Id;

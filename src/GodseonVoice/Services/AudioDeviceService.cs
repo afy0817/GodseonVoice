@@ -102,6 +102,28 @@ public sealed class AudioDeviceService : IDisposable, IMMNotificationClient
     /// <summary>CABLE Input / Output 두 장치가 모두 있으면 true.</summary>
     public bool IsCableInstalled() => FindCableInput() is not null && FindCableOutput() is not null;
 
+    /// <summary>
+    /// VB-Audio 가상 케이블 계열 엔드포인트인지.
+    ///
+    /// 이름이 딱 「CABLE Input」·「CABLE Output」인 것만 있는 게 아니다. 드라이버 버전·제품에 따라
+    /// 「CABLE In 16ch」·「CABLE Out 16ch」(같은 케이블의 16채널 엔드포인트)、「CABLE-A Input」、
+    /// 「Hi-Fi Cable Input」、「VoiceMeeter Input」 같은 이름이 함께 등록되고 그중 여럿이 같은 파이프로 이어진다.
+    ///
+    /// 그래서 <see cref="CableRenderName"/> 하나만 비교하면 「CABLE Out 16ch」 를 못 걸러서
+    /// 마이크로 잡히고, 우리 출력(CABLE Input)이 같은 케이블을 돌아 그대로 되돌아온다 —
+    /// 감쇠 없는 피드백 루프라 노이즈가 끝없이 쌓인다.
+    ///
+    /// 판정은 넉넉하게 한다. 마이크 · 모니터링 후보에서 빼는 용도라 조금 과하게 걸러도
+    /// 사용자가 실제 장치를 직접 고르면 되지만, 하나라도 놓치면 루프가 생긴다.
+    /// 출력 대상을 찾는 <see cref="FindCableInput"/> 은 반대로 정확한 이름만 봐야 하므로 이 함수를 쓰지 않는다.
+    /// </summary>
+    public static bool IsVirtualCable(string? name)
+        => !string.IsNullOrEmpty(name)
+           && (Contains(name, "VB-Audio")
+               || Contains(name, "CABLE In")      // CABLE Input · CABLE In 16ch
+               || Contains(name, "CABLE Out")     // CABLE Output · CABLE Out 16ch
+               || Contains(name, "VoiceMeeter"));
+
     private static bool Contains(string haystack, string needle)
         => haystack.Contains(needle, StringComparison.OrdinalIgnoreCase);
 

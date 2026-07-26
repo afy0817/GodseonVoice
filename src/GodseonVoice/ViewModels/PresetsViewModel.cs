@@ -81,6 +81,16 @@ public sealed class PresetsViewModel : ObservableObject
         SaveNewCommand = new RelayCommand(SaveNew);
         OverwriteCommand = new RelayCommand(Overwrite, () => Selected is not null);
         LoadCommand = new RelayCommand(requestLoadConfirm, () => Selected is not null);
+
+        // 목록의 행마다 붙는 「적용」. 그 프리셋을 고른 뒤 아래쪽 「불러오기」와 똑같은 흐름을 탄다
+        // — 저장하지 않은 변경이 있으면 확인 다이얼로그가 먼저 뜬다.
+        ApplyCommand = new RelayCommand<PresetItemViewModel>(item =>
+        {
+            if (item is null) return;
+            Select(item);
+            requestLoadConfirm();
+        });
+
         RenameCommand = new RelayCommand(BeginRename, () => Selected is not null);
         DeleteCommand = new RelayCommand(requestDeleteConfirm, () => Selected is not null);
         ToggleCaptureCommand = new RelayCommand(() => IsCapturingHotkey = !IsCapturingHotkey,
@@ -102,6 +112,10 @@ public sealed class PresetsViewModel : ObservableObject
     public RelayCommand SaveNewCommand { get; }
     public RelayCommand OverwriteCommand { get; }
     public RelayCommand LoadCommand { get; }
+
+    /// <summary>목록 행의 「적용」 버튼. 그 행을 고르고 바로 불러오기 흐름을 태운다.</summary>
+    public RelayCommand<PresetItemViewModel> ApplyCommand { get; }
+
     public RelayCommand RenameCommand { get; }
     public RelayCommand DeleteCommand { get; }
     public RelayCommand ToggleCaptureCommand { get; }
@@ -230,11 +244,46 @@ public sealed class PresetsViewModel : ObservableObject
         Toast(Loc.T("Str.Preset.ToastOverwritten", Selected.Name));
     }
 
+    /// <summary>
+    /// 선택한 프리셋의 이름을 <b>제자리에서</b> 바꾼다.
+    ///
+    /// 예전에는 이름을 입력란에 복사해 놓고 「새로 저장을 누르세요」 안내만 띄웠는데,
+    /// 그대로 하면 원본이 남고 복제본이 하나 더 생겨서 「이름변경」이라는 이름과 어긋났다.
+    /// 입력란이 비어 있으면 지금 이름을 넣어 주기만 하고(고칠 준비), 이름이 채워져 있으면 실제로 바꾼다.
+    /// </summary>
     private void BeginRename()
     {
         if (Selected is null) return;
-        NewName = Selected.Name;
-        Toast(Loc.T("Str.Preset.ToastRenameHint"));
+
+        var typed = NewName.Trim();
+
+        // 1단계: 입력란이 비었으면 현재 이름을 채워 넣어 고칠 수 있게 한다.
+        if (typed.Length == 0)
+        {
+            NewName = Selected.Name;
+            Toast(Loc.T("Str.Preset.ToastRenameReady"));
+            return;
+        }
+
+        // 2단계: 바뀐 이름이 있으면 그 자리에서 반영한다(복제본을 만들지 않는다).
+        if (string.Equals(typed, Selected.Name, StringComparison.Ordinal))
+        {
+            Toast(Loc.T("Str.Preset.ToastRenameSame"));
+            return;
+        }
+
+        var before = Selected.Name;
+        Selected.Model.Name = typed;
+        Selected.Refresh();
+        NewName = string.Empty;
+
+        OnPropertyChanged(nameof(CurrentPresetName));
+        OnPropertyChanged(nameof(OverwriteLabel));
+        OnPropertyChanged(nameof(CaptureText));
+        OnPropertyChanged(nameof(PlaceholderName));
+
+        _persist();
+        Toast(Loc.T("Str.Preset.ToastRenamed", before, typed));
     }
 
     /// <summary>확인 다이얼로그에서 「불러오기」를 누르면 호출된다.</summary>
