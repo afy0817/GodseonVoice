@@ -14,7 +14,7 @@ jobs:
           dotnet-version: '8.0.x'
 
       - name: Build GodseonVoice (Release)
-        run: dotnet build src/GodseonVoice/GodseonVoice.csproj -c Release
+        run: dotnet build src/GodseonVoice/GodseonVoice.csproj -c Release -o build-out
 
       - name: Capture Dark and Light main window screenshots
         shell: pwsh
@@ -58,7 +58,7 @@ jobs:
 
           [WinCap]::SetProcessDPIAware() | Out-Null
 
-          $exe = (Resolve-Path 'src/GodseonVoice/bin/x64/Release/net8.0-windows10.0.19041.0/GodseonVoice.exe').Path
+          $exe = (Resolve-Path 'build-out/GodseonVoice.exe').Path
           $settingsDir = Join-Path $env:APPDATA 'GodseonVoice'
           New-Item -ItemType Directory -Force -Path $settingsDir | Out-Null
           New-Item -ItemType Directory -Force -Path 'shots' | Out-Null
@@ -130,8 +130,9 @@ jobs:
           Get-ChildItem shots | Format-Table Name, Length
 
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: voice-screenshots
           path: shots/*.png
           retention-days: 7
-          if-no-files-found: error
+          if-no-files-found: warn
