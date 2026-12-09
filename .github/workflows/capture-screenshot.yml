@@ -53,10 +53,51 @@ jobs:
 
               [DllImport("user32.dll")]
               public static extern bool SetProcessDPIAware();
+
+              [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Ansi)]
+              public struct DEVMODE {
+                  [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string dmDeviceName;
+                  public short dmSpecVersion; public short dmDriverVersion; public short dmSize; public short dmDriverExtra;
+                  public int dmFields; public int dmPositionX; public int dmPositionY; public int dmDisplayOrientation; public int dmDisplayFixedOutput;
+                  public short dmColor; public short dmDuplex; public short dmYResolution; public short dmTTOption; public short dmCollate;
+                  [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string dmFormName;
+                  public short dmLogPixels; public int dmBitsPerPel; public int dmPelsWidth; public int dmPelsHeight;
+                  public int dmDisplayFlags; public int dmDisplayFrequency;
+                  public int dmICMMethod; public int dmICMIntent; public int dmMediaType; public int dmDitherType;
+                  public int dmReserved1; public int dmReserved2; public int dmPanningWidth; public int dmPanningHeight;
+              }
+
+              [DllImport("user32.dll", CharSet = CharSet.Ansi)]
+              public static extern bool EnumDisplaySettings(string lpszDeviceName, int iModeNum, ref DEVMODE lpDevMode);
+
+              [DllImport("user32.dll", CharSet = CharSet.Ansi)]
+              public static extern int ChangeDisplaySettings(ref DEVMODE lpDevMode, int dwflags);
+
+              public static string TrySetResolution() {
+                  DEVMODE best = new DEVMODE();
+                  best.dmSize = (short)Marshal.SizeOf(typeof(DEVMODE));
+                  bool found = false;
+                  DEVMODE dm = new DEVMODE();
+                  dm.dmSize = (short)Marshal.SizeOf(typeof(DEVMODE));
+                  for (int i = 0; EnumDisplaySettings(null, i, ref dm); i++) {
+                      if (dm.dmBitsPerPel == 32 && dm.dmPelsWidth >= 1366 && dm.dmPelsWidth <= 1920 && dm.dmPelsHeight >= 768 && dm.dmPelsHeight <= 1080) {
+                          if (!found || (dm.dmPelsWidth == 1440 && dm.dmPelsHeight == 900) || (dm.dmPelsWidth > best.dmPelsWidth && !(best.dmPelsWidth == 1440 && best.dmPelsHeight == 900))) {
+                              best = dm;
+                              found = true;
+                          }
+                      }
+                  }
+                  if (!found) return "no >=1366x768 mode available";
+                  int res = ChangeDisplaySettings(ref best, 0);
+                  return $"requested {best.dmPelsWidth}x{best.dmPelsHeight} -> rc={res}";
+              }
           }
           "@
 
           [WinCap]::SetProcessDPIAware() | Out-Null
+          Write-Host ("Display mode: " + [WinCap]::TrySetResolution())
+          $sbInit = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          Write-Host ("PrimaryScreen after switch: $($sbInit.Width)x$($sbInit.Height)")
 
           $exe = (Resolve-Path 'build-out/GodseonVoice.exe').Path
           $settingsDir = Join-Path $env:APPDATA 'GodseonVoice'
@@ -92,8 +133,11 @@ jobs:
             if ($hwnd -eq [IntPtr]::Zero) { throw "Timed out waiting for MainWindowHandle" }
 
             Start-Sleep -Seconds 3
+            $sb = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $targetW = [Math]::Min(1440, $sb.Width)
+            $targetH = [Math]::Min(900, $sb.Height)
             [WinCap]::ShowWindow($hwnd, 9) | Out-Null
-            [WinCap]::MoveWindow($hwnd, 0, 0, 1440, 900, $true) | Out-Null
+            [WinCap]::MoveWindow($hwnd, 0, 0, $targetW, $targetH, $true) | Out-Null
             [WinCap]::SetForegroundWindow($hwnd) | Out-Null
             Start-Sleep -Seconds 2
 
@@ -101,7 +145,7 @@ jobs:
             [WinCap]::GetWindowRect($hwnd, [ref]$rect) | Out-Null
             $w = [Math]::Max(1, $rect.Right - $rect.Left)
             $h = [Math]::Max(1, $rect.Bottom - $rect.Top)
-            Write-Host "[$prefix] Window rect: ${w}x${h} at ($($rect.Left),$($rect.Top))"
+            Write-Host "[$prefix] Window rect: ${w}x${h} at ($($rect.Left),$($rect.Top)) on screen $($sb.Width)x$($sb.Height)"
 
             $bmp = New-Object System.Drawing.Bitmap($w, $h)
             $g = [System.Drawing.Graphics]::FromImage($bmp)
@@ -113,10 +157,9 @@ jobs:
             $bmp.Dispose()
             Write-Host "[$prefix] PrintWindow ok=$ok"
 
-            $sb = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
-            $bmp2 = New-Object System.Drawing.Bitmap($sb.Width, $sb.Height)
+            $bmp2 = New-Object System.Drawing.Bitmap($w, $h)
             $g2 = [System.Drawing.Graphics]::FromImage($bmp2)
-            $g2.CopyFromScreen($sb.Location, [System.Drawing.Point]::Empty, $sb.Size)
+            $g2.CopyFromScreen($rect.Left, $rect.Top, 0, 0, (New-Object System.Drawing.Size($w, $h)))
             $g2.Dispose()
             $bmp2.Save((Join-Path (Resolve-Path 'shots').Path "$prefix-screen.png"), [System.Drawing.Imaging.ImageFormat]::Png)
             $bmp2.Dispose()
