@@ -811,57 +811,59 @@
                             </Grid>
                         </Border>
 
-                        <!-- 업데이트 — 사용자가 누를 때만 GitHub 에 요청한다 -->
-                        <TextBlock Text="{DynamicResource Str.About.UpdateHeading}" Margin="0,20,0,0"
-                                   Style="{StaticResource SectionLabel}" />
-                        <TextBlock Text="{DynamicResource Str.About.UpdateHint}" Margin="0,6,0,0"
-                                   TextWrapping="Wrap" Style="{StaticResource CaptionSmallText}" />
-                        <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
-                            <Button Style="{StaticResource TonalButton}" Height="38" Padding="14,0"
-                                    inf:Corner.Radius="19" FontSize="12"
-                                    AutomationProperties.Name="{DynamicResource Str.About.CheckUpdate}"
-                                    Command="{Binding CheckUpdateCommand}">
-                                <StackPanel Orientation="Horizontal">
-                                    <c:Icon Glyph="refresh" FontSize="16" />
-                                    <TextBlock Text="{Binding CheckUpdateLabel}" Margin="6,0,0,0" />
-                                </StackPanel>
-                            </Button>
-                            <Button Style="{StaticResource OutlinedButtonOnSurface}" Height="38" Padding="14,0"
-                                    inf:Corner.Radius="19" FontSize="12" Margin="8,0,0,0"
-                                    AutomationProperties.Name="{DynamicResource Str.About.OpenReleases}"
-                                    Command="{Binding OpenReleasesCommand}">
-                                <StackPanel Orientation="Horizontal">
-                                    <c:Icon Glyph="open_in_new" FontSize="16" />
-                                    <TextBlock Text="{DynamicResource Str.About.OpenReleases}" Margin="6,0,0,0" />
-                                </StackPanel>
-                            </Button>
-                        </StackPanel>
-                        <Border Margin="0,10,0,0" CornerRadius="10" Padding="12,9"
-                                Visibility="{Binding HasUpdateStatus, Converter={StaticResource BoolToVis}}">
-                            <Border.Style>
-                                <Style TargetType="Border">
-                                    <Setter Property="Background" Value="{DynamicResource MdSurfaceBrush}" />
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding UpdateAvailable}" Value="True">
-                                            <Setter Property="Background" Value="{DynamicResource MdAccentContBrush}" />
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </Border.Style>
-                            <TextBlock Text="{Binding UpdateStatus}" FontSize="12" TextWrapping="Wrap">
-                                <TextBlock.Style>
-                                    <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
-                                        <Setter Property="Foreground" Value="{DynamicResource MdOnVariantBrush}" />
+                        <!-- 업데이트 — 스토어 패키지는 Microsoft Store 가 관리하므로 숨긴다 -->
+                        <StackPanel Visibility="{Binding ShowManualUpdate, Converter={StaticResource BoolToVis}}">
+                            <TextBlock Text="{DynamicResource Str.About.UpdateHeading}" Margin="0,20,0,0"
+                                       Style="{StaticResource SectionLabel}" />
+                            <TextBlock Text="{DynamicResource Str.About.UpdateHint}" Margin="0,6,0,0"
+                                       TextWrapping="Wrap" Style="{StaticResource CaptionSmallText}" />
+                            <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                <Button Style="{StaticResource TonalButton}" Height="38" Padding="14,0"
+                                        inf:Corner.Radius="19" FontSize="12"
+                                        AutomationProperties.Name="{DynamicResource Str.About.CheckUpdate}"
+                                        Command="{Binding CheckUpdateCommand}">
+                                    <StackPanel Orientation="Horizontal">
+                                        <c:Icon Glyph="refresh" FontSize="16" />
+                                        <TextBlock Text="{Binding CheckUpdateLabel}" Margin="6,0,0,0" />
+                                    </StackPanel>
+                                </Button>
+                                <Button Style="{StaticResource OutlinedButtonOnSurface}" Height="38" Padding="14,0"
+                                        inf:Corner.Radius="19" FontSize="12" Margin="8,0,0,0"
+                                        AutomationProperties.Name="{DynamicResource Str.About.OpenReleases}"
+                                        Command="{Binding OpenReleasesCommand}">
+                                    <StackPanel Orientation="Horizontal">
+                                        <c:Icon Glyph="open_in_new" FontSize="16" />
+                                        <TextBlock Text="{DynamicResource Str.About.OpenReleases}" Margin="6,0,0,0" />
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
+                            <Border Margin="0,10,0,0" CornerRadius="10" Padding="12,9"
+                                    Visibility="{Binding HasUpdateStatus, Converter={StaticResource BoolToVis}}">
+                                <Border.Style>
+                                    <Style TargetType="Border">
+                                        <Setter Property="Background" Value="{DynamicResource MdSurfaceBrush}" />
                                         <Style.Triggers>
                                             <DataTrigger Binding="{Binding UpdateAvailable}" Value="True">
-                                                <Setter Property="Foreground"
-                                                        Value="{DynamicResource MdOnAccentContBrush}" />
+                                                <Setter Property="Background" Value="{DynamicResource MdAccentContBrush}" />
                                             </DataTrigger>
                                         </Style.Triggers>
                                     </Style>
-                                </TextBlock.Style>
-                            </TextBlock>
-                        </Border>
+                                </Border.Style>
+                                <TextBlock Text="{Binding UpdateStatus}" FontSize="12" TextWrapping="Wrap">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+                                            <Setter Property="Foreground" Value="{DynamicResource MdOnVariantBrush}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding UpdateAvailable}" Value="True">
+                                                    <Setter Property="Foreground"
+                                                            Value="{DynamicResource MdOnAccentContBrush}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </Border>
+                        </StackPanel>
 
                         <!-- 라이선스 -->
                         <TextBlock Text="{DynamicResource Str.About.LicenseHeading}" Margin="0,20,0,0"

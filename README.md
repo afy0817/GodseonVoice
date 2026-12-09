@@ -33,15 +33,14 @@ VB-CABLE 은 VB-Audio Software 가 만든 별도 프로그램이라 **여기에 
 
 > 앱을 먼저 실행해도 됩니다. 첫 실행 마법사 1단계에서 위 과정을 안내하고 다운로드 페이지를 열어 줍니다.
 
-### 2단계 — 프로그램 받기
+### 2단계 — 프로그램 설치
 
-[Releases](../../releases) 에서 **`GodseonVoice.exe` 하나만** 내려받아 실행합니다.
+**Microsoft Store** 에서 **Godseon Voice** 를 설치합니다(MSIX 패키지).
 
-**압축을 풀 것도, 설치할 것도, .NET 을 따로 받을 것도 없습니다.** 런타임이 실행 파일 안에
-들어 있어서 더블클릭하면 바로 뜹니다. 지우려면 이 파일과 `%APPDATA%\GodseonVoice` 폴더만
-삭제하면 됩니다.
+* .NET 런타임이 함께 포함되어 있어 별도로 설치할 필요가 없습니다.
+* 업데이트와 제거도 Microsoft Store · Windows 설정에서 깔끔하게 관리됩니다.
 
-> 라이선스 전문과 서드파티 고지도 실행 파일 안에 들어 있어서 **설정 › 정보** 에서 볼 수 있습니다.
+> 라이선스 전문과 서드파티 고지도 앱 안에 들어 있어서 **설정 › 정보** 에서 볼 수 있습니다.
 
 ### 3단계 — 통화 앱 설정
 
@@ -81,10 +80,8 @@ Discord 를 예로 들면: **사용자 설정 → 음성 및 비디오 → 입�
 
 ### 업데이트
 
-**설정 › 정보 › 「업데이트 확인」** 을 누르면 GitHub 의 최신 릴리스 태그를 현재 버전과 비교해
-새 버전이 있는지 알려 줍니다. 새 버전이 있으면 **「릴리스 페이지」** 버튼으로 이동해서 받으면 됩니다.
-
-자동으로 확인하지 않고, 자동으로 내려받거나 설치하지도 않습니다 — **버튼을 누를 때만** 확인합니다.
+* **Microsoft Store(MSIX) 설치본**: Microsoft Store 가 업데이트를 자동으로 관리하므로 앱 안의 수동 업데이트 확인 UI 가 숨겨지고 GitHub 에 접속하지 않습니다.
+* **소스에서 직접 빌드한 비패키지 실행본**: **설정 › 정보 › 「업데이트 확인」** 을 누르면 GitHub 의 최신 릴리스 태그를 현재 버전과 비교해 새 버전이 있는지 알려 줍니다. 자동으로 확인하거나 내려받지 않고 **버튼을 누를 때만** 확인합니다.
 
 ---
 
@@ -99,7 +96,7 @@ Discord 를 예로 들면: **사용자 설정 → 음성 및 비디오 → 입�
 * 설정 · 프리셋 · 오류 로그는 내 PC 의 `%APPDATA%\GodseonVoice` 폴더에만 저장됩니다.
   이 폴더를 지우면 모든 기록이 사라집니다.
 * 네트워크에 접속하는 경우는 두 가지뿐입니다.
-  * **설정 › 정보 › 「업데이트 확인」을 눌렀을 때** GitHub Releases API 에 최신 버전을 물어봅니다.
+  * **(소스 빌드 비패키지 실행본 전용) 설정 › 정보 › 「업데이트 확인」을 눌렀을 때** GitHub Releases API 에 최신 버전을 물어봅니다(Microsoft Store 설치본에서는 이 버튼이 숨겨지며 접속하지 않습니다).
     보내는 것은 요청 자체와 User-Agent(`GodseonVoice/<버전>`) 가 전부이고, 받아온 태그를
     현재 버전과 비교만 합니다. 개인정보나 사용 기록은 보내지 않습니다.
   * **「다운로드 페이지 열기」나 링크를 직접 눌렀을 때** 기본 브라우저를 엽니다.
@@ -187,7 +184,7 @@ dotnet run --project src\GodseonVoice
 * 필요: **.NET 8 SDK**, Windows 10 2004 이상, x64
 * VS Code 를 쓰면 `.vscode/launch.json` 에 디버그 구성 4개(일반 / 트레이에서 시작 / Release / attach)가
   들어 있습니다.
-* 태그를 밀면 GitHub Actions 가 빌드해서 릴리스에 zip 을 올립니다
+* 태그를 밀면 GitHub Actions 가 MSIX 패키지를 빌드해 `msix-windows` 아티팩트를 남기고, Microsoft Store 자동 제출 시크릿(`MSSTORE_TENANT_ID`, `MSSTORE_CLIENT_ID`, `MSSTORE_CLIENT_SECRET`)과 변수(`MSSTORE_PRODUCT_ID`)가 설정되어 있으면 Microsoft Store 에 자동 제출합니다
   → [`.github/workflows/release.yml`](.github/workflows/release.yml)
 
   ```powershell

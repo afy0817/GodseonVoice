@@ -76,8 +76,9 @@ public partial class App : Application
 
         Theme.Changed += (_, _) => _viewModel.Settings.NotifyThemeChanged();
 
-        var startMinimized = Settings.StartMinimized
-                             && e.Args.Contains(StartupService.MinimizedArgument, StringComparer.OrdinalIgnoreCase);
+        var launchedAtStartup = e.Args.Contains(StartupService.MinimizedArgument, StringComparer.OrdinalIgnoreCase)
+                                || PackageIdentity.WasLaunchedByStartupTask;
+        var startMinimized = Settings.StartMinimized && launchedAtStartup;
         if (!startMinimized) _mainWindow.Show();
         else _mainWindow.HideToTray();
 

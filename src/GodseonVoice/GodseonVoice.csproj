@@ -2,7 +2,8 @@
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net8.0-windows</TargetFramework>
+    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.19041.0</SupportedOSPlatformVersion>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
@@ -18,7 +19,7 @@
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
-    <Version>1.0.0</Version>
+    <Version>1.0.2</Version>
     <!-- WFAC010: WinForms 는 매니페스트 DPI 설정을 옮기라고 권하지만, 이 앱의 UI 는 전부 WPF 라서
          app.manifest 의 permonitorv2 설정이 맞다(WinForms 는 트레이 아이콘 용도로만 켜져 있다). -->
     <NoWarn>$(NoWarn);WFAC010</NoWarn>

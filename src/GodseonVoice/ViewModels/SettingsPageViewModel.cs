@@ -224,7 +224,7 @@ public sealed class SettingsPageViewModel : ObservableObject
             "GodseonVoice.THIRD-PARTY-NOTICES.md", Loc.T("Str.About.ViewNotices")));
         CopyContactCommand = new RelayCommand(CopyContact);
         OpenReleasesCommand = new RelayCommand(UpdateService.OpenReleasesPage);
-        CheckUpdateCommand = new AsyncRelayCommand(CheckUpdateAsync, () => !_checkingUpdate);
+        CheckUpdateCommand = new AsyncRelayCommand(CheckUpdateAsync, () => !_checkingUpdate && ShowManualUpdate);
 
         RunWizardCommand = new RelayCommand(runWizard);
         PreviewExitDialogCommand = new RelayCommand(previewExitDialog);
@@ -285,11 +285,14 @@ public sealed class SettingsPageViewModel : ObservableObject
         private set => SetProperty(ref _updateAvailable, value);
     }
 
+    public bool ShowManualUpdate => !PackageIdentity.IsPackaged;
+
     public string CheckUpdateLabel =>
         Loc.T(_checkingUpdate ? "Str.About.UpdateChecking" : "Str.About.CheckUpdate");
 
     private async Task CheckUpdateAsync()
     {
+        if (!ShowManualUpdate) return;
         _checkingUpdate = true;
         OnPropertyChanged(nameof(CheckUpdateLabel));
         CheckUpdateCommand.NotifyCanExecuteChanged();
