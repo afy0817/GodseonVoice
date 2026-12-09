@@ -195,7 +195,7 @@
   "Str.About.Version": "버전 {0}",
   "Str.About.Copyright": "Copyright (c) 2026 godseon",
   "Str.About.LicenseHeading": "라이선스",
-  "Str.About.LicenseBody": "PolyForm Noncommercial License 1.0.0 조건으로 배포됩니다. 비상업적 목적이라면 누구나 자유롭게 사용·복제·수정·재배포할 수 있습니다. 상업적 이용은 허용하지 않습니다.",
+  "Str.About.LicenseBody": "MIT 라이선스로 배포되는 오픈소스 소프트웨어입니다. 저작권 표시와 라이선스 전문을 포함하면 개인·상업적 목적 모두 자유롭게 사용·복제·수정·재배포할 수 있습니다.",
   "Str.About.ViewLicense": "라이선스 전문",
   "Str.About.ViewNotices": "서드파티 고지",
   "Str.About.ResourceMissing": "문서를 찾을 수 없습니다. 저장소의 LICENSE · THIRD-PARTY-NOTICES.md 를 확인해 주세요.",

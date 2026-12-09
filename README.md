@@ -107,29 +107,9 @@ Discord 를 예로 들면: **사용자 설정 → 음성 및 비디오 → 입�
 
 ## 라이선스
 
-**[PolyForm Noncommercial License 1.0.0](LICENSE)** — 비상업적 목적이라면 누구나 자유롭게
-사용 · 복제 · 수정 · 재배포할 수 있습니다.
+**[MIT License](LICENSE)** — 저작권 표시와 라이선스 전문을 포함하면 개인 · 상업적 목적 모두 자유롭게 사용 · 복제 · 수정 · 재배포할 수 있습니다.
 
-* ✅ 개인적으로 쓰기, 친구와 나누기, 소스 고쳐 쓰기, 포크해서 공개하기
-* ✅ 학교 · 연구 · 비영리 단체에서 쓰기
-* ❌ 판매하거나 유료 서비스에 넣기, 회사 업무에 쓰기 등 상업적 이용
-
-**상업적 이용은 허용하지 않습니다.**
-
-> 「상업적 이용 금지」 조건이 있어 OSI 정의상 **오픈소스는 아닙니다.** 소스는 공개하지만
-> 정확한 표현은 "소스 공개(source available)" 입니다.
-
-### 수정하거나 재배포할 때 — 출처를 남겨 주세요
-
-PolyForm 의 "Notices" 조항은 **원본 출처를 반드시 함께 전달할 것**을 요구합니다.
-소스를 고치든 그대로 옮기든, 포크하든, 받는 사람에게 아래 두 가지가 함께 가야 합니다.
-
-1. [LICENSE](LICENSE) 전문(또는 <https://polyformproject.org/licenses/noncommercial/1.0.0> 주소)
-2. 아래 한 줄 그대로
-
-```
-Required Notice: Godseon Voice — Copyright (c) 2026 godseon (https://github.com/afy0817/GodseonVoice)
-```
+> 포함된 서드파티 폰트 · 라이브러리 · 알고리즘은 각자의 원 라이선스(MIT · Apache-2.0 · SIL OFL 1.1 · Wide Open License · 퍼블릭 도메인)를 따릅니다.
 
 ### 사용한 오픈소스 · 폰트
 
