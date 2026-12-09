@@ -1,0 +1,137 @@
+name: capture-screenshot
+
+on:
+  workflow_dispatch:
+
+jobs:
+  capture:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Build GodseonVoice (Release)
+        run: dotnet build src/GodseonVoice/GodseonVoice.csproj -c Release
+
+      - name: Capture Dark and Light main window screenshots
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+
+          # Force WPF software rendering so PrintWindow captures cleanly on headless/virtual GPU runners
+          New-Item -Path 'HKCU:\SOFTWARE\Microsoft\Avalon.Graphics' -Force | Out-Null
+          New-ItemProperty -Path 'HKCU:\SOFTWARE\Microsoft\Avalon.Graphics' -Name 'DisableHWAcceleration' -Value 1 -PropertyType DWord -Force | Out-Null
+
+          Add-Type -AssemblyName System.Drawing
+          Add-Type -AssemblyName System.Windows.Forms
+
+          Add-Type @"
+          using System;
+          using System.Runtime.InteropServices;
+
+          public static class WinCap {
+              [StructLayout(LayoutKind.Sequential)]
+              public struct RECT { public int Left, Top, Right, Bottom; }
+
+              [DllImport("user32.dll")]
+              public static extern bool GetWindowRect(IntPtr hWnd, out RECT lpRect);
+
+              [DllImport("user32.dll")]
+              public static extern bool MoveWindow(IntPtr hWnd, int X, int Y, int nWidth, int nHeight, bool bRepaint);
+
+              [DllImport("user32.dll")]
+              public static extern bool PrintWindow(IntPtr hWnd, IntPtr hdcBlt, uint nFlags);
+
+              [DllImport("user32.dll")]
+              public static extern bool SetForegroundWindow(IntPtr hWnd);
+
+              [DllImport("user32.dll")]
+              public static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
+
+              [DllImport("user32.dll")]
+              public static extern bool SetProcessDPIAware();
+          }
+          "@
+
+          [WinCap]::SetProcessDPIAware() | Out-Null
+
+          $exe = (Resolve-Path 'src/GodseonVoice/bin/x64/Release/net8.0-windows10.0.19041.0/GodseonVoice.exe').Path
+          $settingsDir = Join-Path $env:APPDATA 'GodseonVoice'
+          New-Item -ItemType Directory -Force -Path $settingsDir | Out-Null
+          New-Item -ItemType Directory -Force -Path 'shots' | Out-Null
+
+          function Capture-Theme([string]$themeName, [string]$prefix) {
+            $json = @{
+              SchemaVersion   = '1.4'
+              Culture         = 'ko'
+              Theme           = $themeName
+              WizardCompleted = $true
+              ShowAdvanced    = $true
+              ShowMeters      = $true
+              DockOpen        = $true
+              EffectsOn       = $true
+              ExitMode        = 'Quit'
+              AskOnExit       = $false
+            } | ConvertTo-Json -Depth 4
+            [System.IO.File]::WriteAllText((Join-Path $settingsDir 'settings.json'), $json, [System.Text.UTF8Encoding]::new($false))
+
+            $proc = Start-Process -FilePath $exe -PassThru
+            $hwnd = [IntPtr]::Zero
+            for ($i = 0; $i -lt 60; $i++) {
+              Start-Sleep -Milliseconds 500
+              if ($proc.HasExited) { throw "GodseonVoice exited early with code $($proc.ExitCode)" }
+              $proc.Refresh()
+              if ($proc.MainWindowHandle -ne [IntPtr]::Zero) {
+                $hwnd = $proc.MainWindowHandle
+                break
+              }
+            }
+            if ($hwnd -eq [IntPtr]::Zero) { throw "Timed out waiting for MainWindowHandle" }
+
+            Start-Sleep -Seconds 3
+            [WinCap]::ShowWindow($hwnd, 9) | Out-Null
+            [WinCap]::MoveWindow($hwnd, 0, 0, 1440, 900, $true) | Out-Null
+            [WinCap]::SetForegroundWindow($hwnd) | Out-Null
+            Start-Sleep -Seconds 2
+
+            $rect = New-Object WinCap+RECT
+            [WinCap]::GetWindowRect($hwnd, [ref]$rect) | Out-Null
+            $w = [Math]::Max(1, $rect.Right - $rect.Left)
+            $h = [Math]::Max(1, $rect.Bottom - $rect.Top)
+            Write-Host "[$prefix] Window rect: ${w}x${h} at ($($rect.Left),$($rect.Top))"
+
+            $bmp = New-Object System.Drawing.Bitmap($w, $h)
+            $g = [System.Drawing.Graphics]::FromImage($bmp)
+            $hdc = $g.GetHdc()
+            $ok = [WinCap]::PrintWindow($hwnd, $hdc, 2)
+            $g.ReleaseHdc($hdc)
+            $g.Dispose()
+            $bmp.Save((Join-Path (Resolve-Path 'shots').Path "$prefix-print.png"), [System.Drawing.Imaging.ImageFormat]::Png)
+            $bmp.Dispose()
+            Write-Host "[$prefix] PrintWindow ok=$ok"
+
+            $sb = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $bmp2 = New-Object System.Drawing.Bitmap($sb.Width, $sb.Height)
+            $g2 = [System.Drawing.Graphics]::FromImage($bmp2)
+            $g2.CopyFromScreen($sb.Location, [System.Drawing.Point]::Empty, $sb.Size)
+            $g2.Dispose()
+            $bmp2.Save((Join-Path (Resolve-Path 'shots').Path "$prefix-screen.png"), [System.Drawing.Imaging.ImageFormat]::Png)
+            $bmp2.Dispose()
+
+            Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
+            Start-Sleep -Seconds 1
+          }
+
+          Capture-Theme -themeName 'Dark' -prefix 'voice-dark'
+          Capture-Theme -themeName 'Light' -prefix 'voice-light'
+          Get-ChildItem shots | Format-Table Name, Length
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: voice-screenshots
+          path: shots/*.png
+          retention-days: 7
+          if-no-files-found: error
